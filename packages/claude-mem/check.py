@@ -55,4 +55,8 @@ for language in json.loads((lib_dir / 'languages.json').read_text()):
     getattr(library, 'tree_sitter_' + language.replace('-', '_'))
 
 subprocess.run(['node', '--check', str(plugin / 'scripts/mcp-server.cjs')], check=True)
+hook_service = (plugin / 'scripts/hook-service.cjs').read_text()
+assert 'includeHealthWarning:!1' in hook_service
+assert '.runtime==="worker"&&(' in hook_service
+subprocess.run(['node', '--check', str(plugin / 'scripts/hook-service.cjs')], check=True)
 print('claude-mem package contracts and grammar libraries passed')

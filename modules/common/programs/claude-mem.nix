@@ -78,6 +78,10 @@ let
       CLAUDE_MEM_SERVER_BETA_URL = env.CLAUDE_MEM_SERVER_URL;
       CLAUDE_MEM_SERVER_BETA_PROJECT_ID = env.CLAUDE_MEM_SERVER_PROJECT_ID;
       CLAUDE_MEM_SERVER_BETA_API_KEY = "";
+      # Never lazy-spawn a local worker when hosted server mode is configured;
+      # transient server blips otherwise start a local worker that fails local
+      # Claude OAuth checks and writes stale outage markers.
+      CLAUDE_MEM_WORKER_AUTOSTART = "false";
     };
 
   # For activation, which may run before op-agents-load fills the keychain

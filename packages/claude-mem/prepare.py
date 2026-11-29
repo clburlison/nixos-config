@@ -145,3 +145,34 @@ certificate_probe = (
 text, count = re.subn(certificate_probe, lambda _: json.dumps(ca_bundle), text)
 assert count == 1, 'Recheck the Chroma certificate lookup patch'
 worker.write_text(text)
+
+# Server runtime never uses a local worker or local Claude OAuth login, so
+# SessionStart must not inject stale local observer-health.json or
+# oauth-stale.marker outage warnings when runtime=server.
+hook_service = plugin / 'scripts/hook-service.cjs'
+text = hook_service.read_text()
+server_ctx = (
+    rf'function ({ident})\(e,t,n\)\{{return e\.rows\?({ident})\(e\.rows,t,n,e\.scope\):'
+    rf'\{{text:({ident})\(t,n\),stats:null\}}\}}'
+)
+text, count = re.subn(
+    server_ctx,
+    r'function \1(e,t,n){return e.rows?\2(e.rows,{...t,includeHealthWarning:!1},n,e.scope):{text:"",stats:null}}',
+    text,
+)
+assert count == 1, 'Recheck the server context health-warning patch'
+rt_match = re.findall(rf'({ident})={ident}\(\),{ident}=null;if\(\1\.runtime==="worker"\)', text)
+assert len(rt_match) == 1, 'Recheck the SessionStart runtime variable lookup'
+rt_var = rt_match[0]
+oauth_check = (
+    rf'({ident})=(\({ident}\.CLAUDE_MEM_PROVIDER\|\|"claude"\)==="claude"\|\|'
+    rf'{ident}\.includes\("claude"\)\|\|{ident}==="claude"\|\|{ident}===""\|\|'
+    rf'{ident}==="primary"&&!!{ident}\.CLAUDE_MEM_PRO_FALLBACK_AT)\?({ident})\(\):null;'
+)
+text, count = re.subn(
+    oauth_check,
+    rf'\1={rt_var}.runtime==="worker"&&(\2)?\3():null;',
+    text,
+)
+assert count == 1, 'Recheck the SessionStart oauth-stale.marker server-runtime patch'
+hook_service.write_text(text)

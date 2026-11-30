@@ -23,16 +23,16 @@ let
 in
 buildNpmPackage (finalAttrs: {
   pname = "claude-mem";
-  version = "16.0.1";
+  version = "17.1.1";
 
   # Reuse published bundles rather than building from source. Root + plugin
   # runtime dependencies are locked together.
   src = fetchurl {
     url = "https://registry.npmjs.org/claude-mem/-/claude-mem-${finalAttrs.version}.tgz";
-    hash = "sha256-O3UJUQB059iuPcULPjdBFCIO6SNx44Vamu0jxPUg8to=";
+    hash = "sha256-v5EOlgSWRBHLYBr+ZWG3GAjSPo60KjVpQ1iIcjulhIc=";
   };
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-MqfDu2AvsDjjPZwOstP/e9TrGZiaND554x7rtP+4k8M=";
+  npmDepsHash = "sha256-LWcb1ldBOBVFnFr1DDjuBQ2dSL0c3xrMcHDEw7D5fr8=";
   postPatch = ''
     cp ${./claude-mem/package.json} package.json
     cp ${./claude-mem/package-lock.json} package-lock.json
@@ -107,7 +107,7 @@ buildNpmPackage (finalAttrs: {
     runHook preInstallCheck
     export HOME="$TMPDIR/claude-mem-check"
     mkdir -p "$HOME"
-    test "$("$out/bin/claude-mem" --version)" = 3
+    test "$("$out/bin/claude-mem" --version)" = 4
     ${python3}/bin/python ${./claude-mem/check.py} "$out"
     runHook postInstallCheck
   '';

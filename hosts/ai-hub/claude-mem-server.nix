@@ -10,17 +10,16 @@
 }:
 
 let
-  version = "16.0.1";
-  # The image runs `npm install` with no lockfile. tree-sitter-sql 0.3.12+
-  # (2026-11-10) builds with a tree-sitter-cli binary that needs glibc 2.39,
-  # newer than the node:20 base image's, so pin the last release that builds.
+  version = "17.1.1";
+  # The image's unlocked npm install runs tree-sitter generation. With
+  # SQL grammar 0.3.13 that exhausted ai-hub's memory during the build.
   src = pkgs.applyPatches {
     name = "claude-mem-${version}-src";
     src = pkgs.fetchFromGitHub {
       owner = "thedotmack";
       repo = "claude-mem";
       tag = "v${version}";
-      hash = "sha256-9owX34IihWpfZVF9nkrR2VWuV3P/6VgGAO7aQ9BRXFo=";
+      hash = "sha256-rq2DOT2bhideprNX56BZ1NrXA9XxsmJ7LAH7Ra11zH8=";
     };
     postPatch = ''
       substituteInPlace plugin/package.json \

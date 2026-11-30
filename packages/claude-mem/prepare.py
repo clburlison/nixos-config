@@ -128,8 +128,11 @@ mcp.write_text(text)
 # involved. The two command resolvers are manager spawn and dependency preflight.
 worker = plugin / 'scripts/worker-service.cjs'
 text = worker.read_text()
-prefix = (rf'static buildLauncherPrefix\(e\){{let r={ident}\.flatMap\(n=>\["--with",n\]\);'
-          rf'return\["--python",e,\.\.\.r,"--from",`chroma-mcp==\$\{{{ident}\}}`,"chroma-mcp"\]}}')
+prefix = (
+    rf'static buildLauncherPrefix\(({ident}),({ident})\){{let ({ident})={ident}\.flatMap\(({ident})=>\["--with",\4\]\);'
+    rf'return\["--python",\1,\.\.\.\3,\.\.\.\2\?\["--exclude-newer",\2\]:\[\],'
+    rf'"--from",`chroma-mcp==\$\{{{ident}\}}`,"chroma-mcp"\]}}'
+)
 text, count = re.subn(prefix, 'static buildLauncherPrefix(e){return[]}', text)
 assert count == 1, 'Recheck the Chroma launcher-prefix patch'
 resolver = 'if(e!=="win32")return"uvx"'

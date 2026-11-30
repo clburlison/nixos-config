@@ -1,5 +1,9 @@
 # Agent Guidelines
 
+## Git History
+
+- Keep history linear. Squash related changes into one commit and use `git pull --ff-only`. If branches diverge, rebase unpublished commits onto the upstream branch.
+
 ## Build & Test
 
 - **Apply Config**: `task switch` (`task system` with sudo, then `task home` for standalone Home Manager)

@@ -26,7 +26,7 @@
 }:
 
 let
-  version = "v0.28.0";
+  version = "v0.28.2";
   # Not the host's tailscale version: tailscale publishes images for some
   # patch releases only.
   tailscaleImage = "ghcr.io/tailscale/tailscale:v1.104.4";

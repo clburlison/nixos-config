@@ -591,7 +591,7 @@ over SSH like `clb-skills`).
 
 ## 15. Obot MCP gateway
 
-`obot.nix` runs [Obot](https://docs.obot.ai) `v0.28.0`, an MCP gateway. It
+`obot.nix` runs [Obot](https://docs.obot.ai) `v0.28.2`, an MCP gateway. It
 does each provider's OAuth once (Gmail, Sheets/Drive, Outlook, Slack, Zoom,
 Linear), stores the grants encrypted, refreshes them, and serves the tools
 to every Mac through vMCPs (virtual MCP servers). It replaces the

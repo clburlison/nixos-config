@@ -49,7 +49,7 @@ index 5f46a07..4eaa416 100644
  
  	// 1. Real server.engine rejects Home request with 503 when Home heartbeat is absent, without leaking local models.
 diff --git a/internal/client/musecode/models.go b/internal/client/musecode/models.go
-index b09ff16..a0abe6e 100644
+index a07dd30..ff8fc83 100644
 --- a/internal/client/musecode/models.go
 +++ b/internal/client/musecode/models.go
 @@ -207,7 +207,7 @@ func (h *Handler) HandleModels(c *gin.Context) {
@@ -94,7 +94,7 @@ index b09ff16..a0abe6e 100644
  func ModelInputsFromRegistry(infos []*registry.ModelInfo) []ModelInput {
  	if len(infos) == 0 {
 diff --git a/internal/client/musecode/models_test.go b/internal/client/musecode/models_test.go
-index 55fa3a3..56bff80 100644
+index 043d5bb..1489caa 100644
 --- a/internal/client/musecode/models_test.go
 +++ b/internal/client/musecode/models_test.go
 @@ -582,12 +582,11 @@ func TestHandleModelsLocalRegistryMultiProviderAndMethodValidation(t *testing.T)
@@ -114,9 +114,7 @@ index 55fa3a3..56bff80 100644
  	}
  
  	// Direct HandleModels invocation must reject non-GET methods with 404.
-@@ -646,3 +645,37 @@ func TestHandleModelsHomeModeHookAndFallback(t *testing.T) {
- 		t.Fatalf("expected claude-opus-4-6 enriched with static reasoning metadata")
- 	}
+@@ -682,1 +681,35 @@ func TestBuildModelsResponseInfersCopilotAndDevinOwnership(t *testing.T) {
  }
 +
 +func TestMetaOnlyModelInputsKeepsMetaRoutes(t *testing.T) {

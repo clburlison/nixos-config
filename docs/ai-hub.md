@@ -420,8 +420,24 @@ Check that cache writes use the 1-hour TTL: run
 `ephemeral_1h_input_tokens` in `usage.cache_creation`. The 1-hour request
 travels partly in the `anthropic-beta` header, so the hub must forward it.
 
-`CLAUDE_NO_PROXY=1 claude` skips the hub for one run, e.g. for claude.ai
-connectors, which only load with the claude.ai login. Without the key, a
+`CLAUDE_NO_PROXY=1 claude` skips the hub for one run: stock Claude Code on
+its own login, overriding every mode below. A token
+(`ANTHROPIC_AUTH_TOKEN`, an API key, `apiKeyHelper`) takes precedence over
+that login and disables them. clb-work keeps both
+(`clb.cliproxyapi.claudeAiConnectors`): its wrapper sends the hub key as
+`ANTHROPIC_CUSTOM_HEADERS="x-api-key: <key>"` instead of the token, so
+Claude Code stays on the claude.ai login and loads its connectors while
+inference still goes through the hub. The hub accepts the key in
+`x-api-key` and ignores the login's bearer token. Caveats:
+
+- It needs `claude /login` on the host. When the login has ended (logout
+  or its time limit), the wrapper falls back to the token, so Claude Code
+  keeps working without connectors. It can't detect a revoked login; run
+  `claude /login`, or `CLAUDE_HUB_TOKEN=1 claude` for token mode.
+- Every request carries the claude.ai OAuth token to the hub.
+- Connector traffic and token refresh go to api.anthropic.com directly.
+
+Without the key, a
 host keeps its own Claude and Codex logins (Muse Code needs
 `clb.cliproxyapi.enable = false;`, since its endpoint pin is static). To
 sign in directly on a Mac
@@ -595,7 +611,8 @@ over SSH like `clb-skills`).
 does each provider's OAuth once (Gmail, Sheets/Drive, Outlook, Slack, Zoom,
 Linear), stores the grants encrypted, refreshes them, and serves the tools
 to every Mac through vMCPs (virtual MCP servers). It replaces the
-claude.ai connectors, which an `ANTHROPIC_BASE_URL` setup can't reach.
+claude.ai connectors, which a hub token setup can't reach (clb-work keeps
+them with its claude.ai login, step 11).
 Obot's LLM gateway is unused; CLIProxyAPI stays the model router.
 
 A Docker Compose stack with pinned images, run by `obot.service`:

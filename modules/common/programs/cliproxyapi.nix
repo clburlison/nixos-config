@@ -42,6 +42,19 @@ let
     auth = "bearer";
   };
 
+  # Succeeds when Claude Code has a claude.ai login it can refresh. Logging
+  # out or a login time limit keeps the credentials item but empties its
+  # refresh token and sets loginEnded. A revoked login still passes. Darwin
+  # keeps the login in the keychain; a leftover .credentials.json is stale.
+  hasClaudeLogin =
+    let
+      loggedIn = ''${pkgs.jq}/bin/jq -e '.claudeAiOauth | (.refreshToken // "") != "" and .loginEnded == null' >/dev/null 2>&1'';
+    in
+    if isDarwin then
+      ''/usr/bin/security find-generic-password -s "Claude Code-credentials" -w 2>/dev/null | ${loggedIn}''
+    else
+      ''${loggedIn} "''${CLAUDE_CONFIG_DIR:-$HOME/.claude}/.credentials.json"'';
+
 in
 {
   _class = "homeManager";
@@ -58,6 +71,17 @@ in
       # this (hosts/clb-work/home.nix).
       default = "http://ai-hub.home.clb.ai:8317";
       description = "CLIProxyAPI base URL, without /v1.";
+    };
+    claudeAiConnectors = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = ''
+        Keep Claude Code on its claude.ai login, so claude.ai connectors
+        load: the wrapper sends the hub key as an x-api-key header instead
+        of ANTHROPIC_AUTH_TOKEN, which would take precedence over the login
+        and disable them. Inference still goes through the hub. Without a
+        stored login, or with CLAUDE_HUB_TOKEN=1, the wrapper uses the token.
+      '';
     };
     apiKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
@@ -215,12 +239,27 @@ in
         cat > $out/bin/claude <<'EOF'
         #! ${pkgs.bash}/bin/bash
         # CLAUDE_NO_PROXY=1 skips the hub so the claude.ai login applies,
-        # which is what loads claude.ai connectors.
+        # which is what loads claude.ai connectors. It wins over every other
+        # mode (claudeAiConnectors, CLAUDE_HUB_TOKEN): stock Claude Code.
         # It also drops proxy vars inherited from a proxied parent session.
+        # The wrapper owns ANTHROPIC_CUSTOM_HEADERS: a proxied parent's copy
+        # holds the hub key, which must not reach api.anthropic.com.
         if [ "''${CLAUDE_NO_PROXY:-}" = 1 ]; then
-          unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_PROMPT_CACHE_TTL
+          unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL ANTHROPIC_CUSTOM_HEADERS \
+            CLAUDE_CODE_PROMPT_CACHE_TTL
         elif key="$(${readKey})" && [ -n "$key" ]; then
-          export ANTHROPIC_AUTH_TOKEN="$key"
+          # With claudeAiConnectors, the hub key rides in x-api-key so the
+          # claude.ai login stays active. The hub accepts the key there and
+          # ignores the login's bearer token. CLAUDE_HUB_TOKEN=1, or no
+          # stored login, falls back to the token.
+          if ${lib.boolToString cfg.claudeAiConnectors} \
+            && [ "''${CLAUDE_HUB_TOKEN:-}" != 1 ] && ${hasClaudeLogin}; then
+            unset ANTHROPIC_AUTH_TOKEN
+            export ANTHROPIC_CUSTOM_HEADERS="x-api-key: $key"
+          else
+            unset ANTHROPIC_CUSTOM_HEADERS
+            export ANTHROPIC_AUTH_TOKEN="$key"
+          fi
           export ANTHROPIC_BASE_URL=${lib.escapeShellArg cfg.url}
           # With a custom base URL and token, Claude Code writes the prompt
           # cache with a 5-minute TTL instead of the subscription's 1 hour,

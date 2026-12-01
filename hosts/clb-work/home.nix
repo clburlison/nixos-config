@@ -8,6 +8,9 @@
   # The local failover proxy to ai-hub (hub-proxy.nix): LAN when home,
   # else the tailnet.
   clb.cliproxyapi.url = "http://127.0.0.1:8317";
+  # Keep the claude.ai login for its connectors; inference still uses the
+  # hub (docs/ai-hub.md step 11).
+  clb.cliproxyapi.claudeAiConnectors = true;
   home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://127.0.0.1:37877";
 
   # agy through the hub (loopback, so agy accepts plain http).

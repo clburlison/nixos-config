@@ -16,7 +16,7 @@ let
     "implement" = true;
     "implement-spec" = true;
     "improve-codebase-architecture" = true;
-    "pr" = true;
+    "pr" = false; # maintained in clb-skills
     "prototype" = true;
     "research" = true;
     "retro" = true;
@@ -38,6 +38,10 @@ let
     "writing-for-agents" = true;
   };
 
+  enabledMattPocockSkills = lib.attrNames (lib.filterAttrs (_: enabled: enabled) mattPocockSkills);
+  # Restrict discovery to enabled skills so overrides in clb-skills (e.g. `pr`) do not collide in the catalog.
+  mattPocockNameRegex = "^(${lib.concatMapStringsSep "|" lib.escapeRegex enabledMattPocockSkills})$";
+
 in
 {
   _class = "homeManager";
@@ -49,10 +53,12 @@ in
     sources.matt-pocock-engineering = {
       input = "matt-pocock-skills";
       subdir = "skills/engineering";
+      filter.nameRegex = mattPocockNameRegex;
     };
     sources.matt-pocock-productivity = {
       input = "matt-pocock-skills";
       subdir = "skills/productivity";
+      filter.nameRegex = mattPocockNameRegex;
     };
     # sources.notion = {
     #   input = "notion-skills";
@@ -72,7 +78,7 @@ in
     };
     skills = {
       # Set individual Matt Pocock skills to true as needed.
-      enable = lib.attrNames (lib.filterAttrs (_: enabled: enabled) mattPocockSkills);
+      enable = enabledMattPocockSkills;
       enableAll = [
         # "notion"
         "cloudflare-security-audit"

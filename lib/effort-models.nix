@@ -5,9 +5,8 @@
 #
 # Names: the effort replaces a trailing effort in the upstream id, else is
 # appended, e.g. gemini-4-neon-xhigh -> gemini-4-neon-low ... -xhigh. agy
-# groups these names into one model with a Thinking Level setting, so no
-# plain name may share a base with them (the Claude account's
-# claude-opus-5-5 stays off agy's list).
+# groups these names into one model with a Thinking Level setting. Keep
+# plain names off agy's list so they don't appear as separate models.
 # Upstream names stay listed for other clients. Gemini 3 models are hidden
 # on the hub (`excluded`), so they're not listed.
 #
@@ -25,6 +24,14 @@ let
     antigravity = {
       param = "generationConfig.thinkingConfig.thinkingLevel";
       drop = [ "generationConfig.thinkingConfig.thinkingBudget" ];
+      # Some requests use the bare id. Route it without forcing an effort.
+      compatibilityAliases = [
+        {
+          name = "gemini-4-neon-xhigh";
+          alias = "gemini-4-neon";
+          fork = true;
+        }
+      ];
       models = [
         {
           id = "gemini-4-neon-xhigh";
@@ -144,11 +151,12 @@ in
 
   # oauth model-alias entries per channel. `fork` keeps the upstream name.
   aliases = lib.mapAttrs (
-    protocol: _:
+    protocol: channel:
     map (v: {
       inherit (v) name alias;
       fork = true;
     }) (lib.filter (v: v.protocol == protocol && v.alias != v.name) variants)
+    ++ channel.compatibilityAliases or [ ]
   ) channels;
 
   # requests.payload rules: each per-effort name sets its effort, replacing

@@ -45,6 +45,10 @@
       reference = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
       owner = config.clb.host.user;
     };
+    obot-api-key = {
+      reference = "op://Agents/MCP hub token devbox/credential";
+      owner = config.clb.host.user;
+    };
   };
 
   system.stateVersion = "26.05";

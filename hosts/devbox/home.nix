@@ -12,6 +12,16 @@
   clb.claudeMem.apiKeyFile = "/run/op-agents/claude-mem-api-key";
   clb.cliproxyapi.apiKeyFile = "/run/op-agents/cliproxyapi-api-key";
 
+  # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs
+  # it connects to.
+  clb.obot = {
+    apiKeyFile = "/run/op-agents/obot-api-key";
+    vmcps = {
+      personal = "vmcp1vqt8x";
+      gl = "vmcp1rtvnp";
+    };
+  };
+
   clb.antigravity = {
     enable = true;
     hubUrl = "https://ai-hub.mermaid-agama.ts.net:8443";

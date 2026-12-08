@@ -10,15 +10,15 @@ let
   sources = {
     aarch64-darwin = {
       target = "darwin-arm64";
-      hash = "sha256-PIGoP/Qwq1lQl9Vzt4retLIQa5gbug6h+NE4r3xyYKs=";
+      hash = "sha256-3yh5QOjHWyP3Zrx3EQNR4dRWmrnp5idzzE462+EAnWQ=";
     };
     aarch64-linux = {
       target = "linux-arm64";
-      hash = "sha256-MwRAMKmGd/0J/EfrKtAe6hZsU0Fr4l/kYmnJf+J8gq8=";
+      hash = "sha256-59xbuNX9AFn7yjFIEP0S5eQrZfQiJRQFnmzRuMRnABU=";
     };
     x86_64-linux = {
       target = "linux-x64";
-      hash = "sha256-+n2sgfxD/iOg/Kmv8d+7067hw03oCBpcMFUkYVPO0NI=";
+      hash = "sha256-6oCRPN+2yCNhTKwRDchrMtx6n7M2nO2s6gKe8IQU56Q=";
     };
   };
   source =
@@ -27,7 +27,7 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "t3";
-  version = "0.1.14";
+  version = "0.1.15";
 
   src = fetchurl {
     url = "https://github.com/pingdotgg/t3code/releases/download/v${finalAttrs.version}/t3-${finalAttrs.version}-${source.target}.tar.gz";

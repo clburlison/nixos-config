@@ -32,6 +32,12 @@ in
       "root"
       user
     ];
+    # Mirrors modules/darwin/nix.nix. Pre-trusting caches that project flakes
+    # request via nixConfig avoids nix-direnv hanging on the trust prompt.
+    extra-substituters = [ "https://nixpkgs-ruby.cachix.org" ];
+    extra-trusted-public-keys = [
+      "nixpkgs-ruby.cachix.org-1:vrcdi50fTolOxWCZZkw0jakOnUI1T19oYJ+PRYdK4SM="
+    ];
   };
 
   # Weekly `task clean`. Persistent: a missed run happens on next boot.

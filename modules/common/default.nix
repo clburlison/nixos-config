@@ -16,6 +16,7 @@ in
 
   imports = [
     ./programs/fish.nix
+    ./programs/nix-trusted-settings.nix
     ./programs/ssh.nix
   ];
 

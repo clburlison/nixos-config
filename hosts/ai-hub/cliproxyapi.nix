@@ -66,7 +66,7 @@ in
       access.api-keys = [ { _secret = config.clb.opAgents.secrets.cliproxyapi-api-key.path; } ];
       # OpenRouter as an upstream: clients use the aliases with the hub's
       # access key, and the hub sends the OpenRouter key. Only listed models
-      # are exposed. The `-free` ones are rate-limited, not billed.
+      # are exposed. Codex does not list them.
       # v8 layout: providers go under the top-level `api-keys` map, with
       # `keys` per group. At the root, the legacy layout ignores `keys`.
       api-keys.openai-compatibility = [
@@ -86,18 +86,6 @@ in
             {
               name = "z-ai/glm-5.3";
               alias = "glm-5.3";
-            }
-            {
-              name = "x-ai/grok-4.7";
-              alias = "grok-4.7";
-            }
-            {
-              name = "google/gemma-4-31b-it:free";
-              alias = "gemma-4-31b-free";
-            }
-            {
-              name = "cohere/north-mini-code:free";
-              alias = "north-mini-code-free";
             }
           ];
         }

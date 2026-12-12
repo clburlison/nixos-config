@@ -66,10 +66,8 @@ in
     };
     codexProviders = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      default = [
-        "openai"
-        "openrouter"
-      ];
+      # Not "openrouter": those models are not for Codex.
+      default = [ "openai" ];
       description = ''
         Hub providers (the `owned_by` of /v1/models) whose models the codex
         wrapper offers. Add a provider here when the hub gets one Codex can

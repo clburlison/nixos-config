@@ -46,6 +46,7 @@ new hardware with its data, follow
 | Secure Boot | Off. It rejects the unsigned ISO and systemd-boot |
 | Restore on AC power loss | Power On, so the hub comes back after an outage |
 | Fast Boot | Off, so the firmware sees the USB drive |
+| UMA Frame Buffer (iGPU memory) | Smallest offered (512M). The headless hub needs no GPU memory; the default can reserve 4 GB of RAM |
 | Network | Wired Ethernet. Reserve a fixed LAN IP for its MAC in DHCP |
 
 ### USB installer

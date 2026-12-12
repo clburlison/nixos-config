@@ -29,6 +29,19 @@
   systemd.user.services.t3-serve = {
     Unit.Description = "T3 Code server on the tailnet";
     Service = {
+      # At boot the user manager can start this before tailscaled is up,
+      # and then T3 skips Serve. User units can't order after system
+      # units, so wait (up to a minute) for the tailnet connection.
+      ExecStartPre = toString (
+        pkgs.writeShellScript "t3-serve-wait-tailscale" ''
+          for _ in $(seq 60); do
+            /run/current-system/sw/bin/tailscale status --json 2>/dev/null |
+              ${pkgs.jq}/bin/jq -e '.BackendState == "Running"' >/dev/null && exit 0
+            sleep 1
+          done
+          echo "tailscale not running after 60s; starting without waiting" >&2
+        ''
+      );
       ExecStart = "${pkgs.t3}/bin/t3 serve --host 0.0.0.0 --port 3773 --tailscale-serve --no-browser %h/dev";
       # User services get a bare PATH; agents need git, claude, codex and
       # the rest of the user's tools. Also pass the claude-mem hosted server

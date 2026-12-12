@@ -1,5 +1,5 @@
 # Antigravity CLI (agy), routed through the CLIProxyAPI hub
-# (cliproxyapi.nix) and wired to claude-mem. Opt-in per host.
+# (cliproxyapi.nix) and wired to claude-mem. On for every workstation.
 {
   config,
   lib,

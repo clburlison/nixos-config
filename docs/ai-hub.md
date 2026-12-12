@@ -345,11 +345,13 @@ Claude Code and Codex route through the hub on every host
 otherwise caches for 5 minutes, not the subscription's 1 hour), and a
 `cliproxyapi` model provider for Codex. `settings.json` and `config.toml`
 stay untouched. T3 Code runs the same wrappers: on every host, activation
-merges its Claude, Codex (**Use existing CLI**) and Muse Code providers
-into `~/.t3/userdata/settings.json`, with each wrapper's absolute path
+merges its Claude and Codex (**Use existing CLI**) providers, and Muse
+Code's (disabled unless `clb.museCode.enable`), into
+`~/.t3/userdata/settings.json`, with each wrapper's absolute path
 (`modules/common/programs/t3.nix`, `clb.t3.providerInstances`).
 
-Muse Code (`muse`) reads its endpoint only from settings.json: `--base-url`
+Muse Code (`muse`) is off by default; `clb.museCode.enable = true;` in a
+host override turns it on. It reads its endpoint only from settings.json: `--base-url`
 makes it withhold its key, and `-c` works only on `exec` and `serve`. So
 activation merges `endpoint_transport` (the hub's `/v1`, bearer auth) into
 the mutable `~/.config/muse/settings.json` and leaves every other setting

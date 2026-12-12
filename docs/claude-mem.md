@@ -3,7 +3,7 @@
 Where this fits in the setup order: [docs/README.md](README.md).
 
 `modules/common/programs/claude-mem.nix` enables claude-mem for Claude Code,
-Codex, and Muse Code. `packages/claude-mem.nix` packages the published npm
+Codex, and Muse Code (when `clb.museCode.enable`). `packages/claude-mem.nix` packages the published npm
 bundles and a packaging-maintained runtime dependency lock. Nothing invokes the
 upstream installer during Home Manager activation.
 
@@ -31,7 +31,8 @@ Existing file-based hooks still run. The wrapper takes precedence for the seven
 inline hook event keys it supplies; don't separately configure those same
 claude-mem hooks or install its native Codex plugin.
 
-Muse loads claude-mem hooks and MCP recall from its user `settings.json`.
+With Muse Code on, Muse loads claude-mem hooks and MCP recall from its user
+`settings.json`.
 Home Manager refreshes those entries and keeps other hooks, MCP servers,
 and the model proxy endpoint. Start a new Muse session after activation.
 

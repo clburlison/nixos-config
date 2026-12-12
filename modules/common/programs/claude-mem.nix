@@ -220,41 +220,43 @@ in
       fi
     '';
 
-    home.activation.claudeMemMuse = lib.hm.dag.entryAfter [ "museCodeEndpoint" ] ''
-      settings=${lib.escapeShellArg "${config.xdg.configHome}/muse/settings.json"}
-      ${pkgs.coreutils}/bin/install -d -m 700 "''${settings%/*}"
-      input="$settings"
-      if [ ! -e "$input" ]; then input=/dev/null; fi
-      tmp="$(${pkgs.coreutils}/bin/mktemp "$settings.XXXXXX")"
-      if ! ${pkgs.jq}/bin/jq -s \
-        --argjson hooks ${lib.escapeShellArg (builtins.toJSON museHooks)} \
-        --arg command ${lib.escapeShellArg "${claudeMem}/bin/claude-mem-mcp"} \
-        --arg owned ${lib.escapeShellArg ''^(/nix/store/[^/]+-claude-mem-[^/]+/bin/claude-mem|"[^"]*/bun" "[^"]*/scripts/worker-service\.cjs") (start|hook muse-code (context|session-init|file-context|observation|summarize|subagent-context|subagent-stop|session-end))$''} \
-        '
-          def remove_owned:
-            map(if (.hooks | type) == "array" then
-              .hooks as $original
-              | .hooks |= map(select((.type == "command" and (.command // "" | test($owned))) | not))
-              | select((.hooks | length) > 0 or ($original | length) == 0)
-            else . end);
-          if length == 0 then {schema_version: 1}
-          elif length == 1 and (.[0] | type) == "object" then .[0]
-          else error("expected one Muse settings object") end
-          | reduce ($hooks | to_entries[]) as $entry (.;
-              .hooks[$entry.key] |= ((. // [])
-                | if type == "array" then remove_owned + $entry.value
-                  else error("expected a Muse hook array for " + $entry.key) end))
-          | .mcpServers["claude-mem"] = {type: "stdio", command: $command}
-        ' "$input" > "$tmp"; then
-        ${pkgs.coreutils}/bin/rm -f "$tmp"
-        exit 1
-      fi
-      if ${pkgs.diffutils}/bin/cmp -s "$tmp" "$settings"; then
-        ${pkgs.coreutils}/bin/rm -f "$tmp"
-      else
-        ${pkgs.coreutils}/bin/mv "$tmp" "$settings"
-      fi
-    '';
+    home.activation.claudeMemMuse = lib.mkIf config.clb.museCode.enable (
+      lib.hm.dag.entryAfter [ "museCodeEndpoint" ] ''
+        settings=${lib.escapeShellArg "${config.xdg.configHome}/muse/settings.json"}
+        ${pkgs.coreutils}/bin/install -d -m 700 "''${settings%/*}"
+        input="$settings"
+        if [ ! -e "$input" ]; then input=/dev/null; fi
+        tmp="$(${pkgs.coreutils}/bin/mktemp "$settings.XXXXXX")"
+        if ! ${pkgs.jq}/bin/jq -s \
+          --argjson hooks ${lib.escapeShellArg (builtins.toJSON museHooks)} \
+          --arg command ${lib.escapeShellArg "${claudeMem}/bin/claude-mem-mcp"} \
+          --arg owned ${lib.escapeShellArg ''^(/nix/store/[^/]+-claude-mem-[^/]+/bin/claude-mem|"[^"]*/bun" "[^"]*/scripts/worker-service\.cjs") (start|hook muse-code (context|session-init|file-context|observation|summarize|subagent-context|subagent-stop|session-end))$''} \
+          '
+            def remove_owned:
+              map(if (.hooks | type) == "array" then
+                .hooks as $original
+                | .hooks |= map(select((.type == "command" and (.command // "" | test($owned))) | not))
+                | select((.hooks | length) > 0 or ($original | length) == 0)
+              else . end);
+            if length == 0 then {schema_version: 1}
+            elif length == 1 and (.[0] | type) == "object" then .[0]
+            else error("expected one Muse settings object") end
+            | reduce ($hooks | to_entries[]) as $entry (.;
+                .hooks[$entry.key] |= ((. // [])
+                  | if type == "array" then remove_owned + $entry.value
+                    else error("expected a Muse hook array for " + $entry.key) end))
+            | .mcpServers["claude-mem"] = {type: "stdio", command: $command}
+          ' "$input" > "$tmp"; then
+          ${pkgs.coreutils}/bin/rm -f "$tmp"
+          exit 1
+        fi
+        if ${pkgs.diffutils}/bin/cmp -s "$tmp" "$settings"; then
+          ${pkgs.coreutils}/bin/rm -f "$tmp"
+        else
+          ${pkgs.coreutils}/bin/mv "$tmp" "$settings"
+        fi
+      ''
+    );
 
     clb.opAgents.secrets = lib.mkIf isDarwin {
       claude-mem-api-key.reference = "op://Agents/claude-mem-rw/credential";

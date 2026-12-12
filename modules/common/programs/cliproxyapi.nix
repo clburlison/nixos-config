@@ -15,6 +15,7 @@
 let
   inherit (pkgs.stdenv) isDarwin;
   cfg = config.clb.cliproxyapi;
+  museEnabled = config.clb.museCode.enable;
 
   # Prints the key, or fails when there is none.
   readKey =
@@ -113,6 +114,16 @@ let
 in
 {
   _class = "homeManager";
+
+  options.clb.museCode.enable = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = ''
+      Install Muse Code (`muse`) through the hub, with claude-mem hooks and
+      a T3 Code provider. Off, T3's Muse provider is disabled and the hub's
+      endpoint pin is dropped from ~/.config/muse/settings.json.
+    '';
+  };
 
   options.clb.cliproxyapi = {
     enable = lib.mkOption {
@@ -245,7 +256,9 @@ in
         '';
         inherit (pkgs.pi-coding-agent) meta;
       })
-      (pkgs.symlinkJoin {
+    ]
+    ++ lib.optional museEnabled (
+      pkgs.symlinkJoin {
         name = "muse-code-cliproxyapi";
         paths = [ pkgs.muse-code ];
         postBuild = ''
@@ -261,21 +274,22 @@ in
           chmod +x $out/bin/muse
         '';
         inherit (pkgs.muse-code) meta;
-      })
-    ];
+      }
+    );
 
     # Pin Muse Code's endpoint to the hub in its mutable settings.json,
-    # keeping everything else. Off, drop the pin only if it is the hub's.
+    # keeping everything else. Off (or Muse off), drop the pin only if it
+    # is the hub's.
     home.activation.museCodeEndpoint = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
       settings=${lib.escapeShellArg museSettings}
-      if ${lib.boolToString cfg.enable} || [ -e "$settings" ]; then
+      if ${lib.boolToString (cfg.enable && museEnabled)} || [ -e "$settings" ]; then
         ${pkgs.coreutils}/bin/install -d -m 700 "''${settings%/*}"
         if [ ! -e "$settings" ]; then
           printf '{}\n' > "$settings"
         fi
         tmp="$(${pkgs.coreutils}/bin/mktemp "$settings.XXXXXX")"
         ${pkgs.jq}/bin/jq \
-          --argjson enable ${lib.boolToString cfg.enable} \
+          --argjson enable ${lib.boolToString (cfg.enable && museEnabled)} \
           --argjson endpoint ${lib.escapeShellArg (builtins.toJSON museEndpoint)} \
           'if $enable then {schema_version: 1} + . + {endpoint_transport: $endpoint}
            elif .endpoint_transport.base_url == $endpoint.base_url then del(.endpoint_transport)

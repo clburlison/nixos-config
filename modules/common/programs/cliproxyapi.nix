@@ -1,6 +1,6 @@
-# Route Claude Code, Codex, and Muse Code through the CLIProxyAPI hub on
+# Route Claude Code, Codex, Muse Code, and pi through the CLIProxyAPI hub on
 # ai-hub (docs/ai-hub.md step 11), on every host. They keep their
-# usual config dirs (~/.claude, ~/.codex, ~/.config/muse). The access key
+# usual config dirs (~/.claude, ~/.codex, ~/.config/muse, ~/.pi). The access key
 # is a secret, so it stays out of Nix: the wrappers read it at each run.
 # Darwin reads op-agents' keychain cache of the Agents vault item; Linux
 # reads apiKeyFile, e.g. from the system's op-agents secrets. A host without
@@ -42,6 +42,74 @@ let
     auth = "bearer";
   };
 
+  # pi's custom provider for the hub's OpenRouter models
+  # (hosts/ai-hub/cliproxyapi.nix). Limits and USD/M-token prices from
+  # https://openrouter.ai/api/v1/models; cache writes bill as input.
+  piModel =
+    {
+      id,
+      name,
+      input,
+      cost,
+    }:
+    {
+      inherit id name input;
+      reasoning = true;
+      contextWindow = 1048576;
+      maxTokens = 131072;
+      cost = cost // {
+        cacheWrite = cost.input;
+      };
+    };
+  piModels = {
+    "$schema" = "https://pi.dev/schemas/models.schema.json";
+    providers.ai-hub = {
+      name = "ai-hub";
+      baseUrl = "${cfg.url}/v1";
+      api = "openai-completions";
+      # Exported by the pi wrapper below.
+      apiKey = "$CLIPROXYAPI_API_KEY";
+      models = map piModel [
+        {
+          id = "kimi-k3.1-pro";
+          name = "Kimi K3.1 Pro";
+          input = [
+            "text"
+            "image"
+          ];
+          cost = {
+            input = 0.253;
+            output = 8.1;
+            cacheRead = 0.18;
+          };
+        }
+        {
+          id = "glm-5.3";
+          name = "GLM 5.3";
+          input = [ "text" ];
+          cost = {
+            input = 0.0697;
+            output = 1.4;
+            cacheRead = 0.0689;
+          };
+        }
+        {
+          id = "deepseek-v4.1-flash";
+          name = "DeepSeek V4.1 Flash";
+          input = [
+            "text"
+            "image"
+          ];
+          cost = {
+            input = 0.05;
+            output = 0.48;
+            cacheRead = 0.018;
+          };
+        }
+      ];
+    };
+  };
+
 in
 {
   _class = "homeManager";
@@ -50,7 +118,7 @@ in
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Route through the hub. Off, Claude Code, Codex, and Muse Code use their own logins.";
+      description = "Route through the hub. Off, Claude Code, Codex, and Muse Code use their own logins, and pi has no hub models.";
     };
     url = lib.mkOption {
       type = lib.types.str;
@@ -66,7 +134,7 @@ in
     };
     codexProviders = lib.mkOption {
       type = lib.types.listOf lib.types.str;
-      # Not "openrouter": those models are not for Codex.
+      # Not "openrouter": those models are for pi.
       default = [ "openai" ];
       description = ''
         Hub providers (the `owned_by` of /v1/models) whose models the codex
@@ -158,7 +226,25 @@ in
 
     # Muse Code with the hub key as META_API_KEY. The hub needs the Muse
     # Code client endpoints (packages/cliproxyapi.nix) and a Meta login.
+    # pi with the hub key as CLIPROXYAPI_API_KEY, for models.json.
     home.packages = [
+      (pkgs.symlinkJoin {
+        name = "pi-coding-agent-cliproxyapi";
+        paths = [ pkgs.pi-coding-agent ];
+        postBuild = ''
+          rm $out/bin/pi
+          cat > $out/bin/pi <<'EOF'
+          #! ${pkgs.bash}/bin/bash
+          if key="$(${readKey})" && [ -n "$key" ]; then
+            export CLIPROXYAPI_API_KEY="$key"
+          fi
+          unset key
+          exec -a "$0" ${pkgs.pi-coding-agent}/bin/pi "$@"
+          EOF
+          chmod +x $out/bin/pi
+        '';
+        inherit (pkgs.pi-coding-agent) meta;
+      })
       (pkgs.symlinkJoin {
         name = "muse-code-cliproxyapi";
         paths = [ pkgs.muse-code ];
@@ -203,6 +289,11 @@ in
         fi
       fi
     '';
+
+    # pi's own settings.json stays mutable (it saves the default model).
+    home.file.".pi/agent/models.json" = lib.mkIf cfg.enable {
+      text = builtins.toJSON piModels;
+    };
 
     # programs.claude-code (claude-mem.nix) wraps this again with its plugins.
     programs.claude-code.package = pkgs.symlinkJoin {

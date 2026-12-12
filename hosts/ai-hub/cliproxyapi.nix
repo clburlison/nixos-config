@@ -66,7 +66,8 @@ in
       access.api-keys = [ { _secret = config.clb.opAgents.secrets.cliproxyapi-api-key.path; } ];
       # OpenRouter as an upstream: clients use the aliases with the hub's
       # access key, and the hub sends the OpenRouter key. Only listed models
-      # are exposed. Codex does not list them.
+      # are exposed. pi uses them (modules/common/programs/cliproxyapi.nix);
+      # Codex does not list them.
       # v8 layout: providers go under the top-level `api-keys` map, with
       # `keys` per group. At the root, the legacy layout ignores `keys`.
       api-keys.openai-compatibility = [

@@ -286,7 +286,9 @@ restarts the hub. Macs pick the new access key up within the hour.
 OpenRouter is also an upstream (`api-keys.openai-compatibility` in
 `cliproxyapi.nix`): clients call the listed aliases (`glm-5.3`,
 `kimi-k3.1-pro`, ...) with the hub's access key, and the hub sends the
-OpenRouter key. Codex doesn't list them. Only listed models are exposed; add more from
+OpenRouter key. Codex doesn't list them; pi gets Kimi, GLM and DeepSeek as
+its `ai-hub` provider (`~/.pi/agent/models.json`, from
+`modules/common/programs/cliproxyapi.nix`). Only listed models are exposed; add more from
 <https://openrouter.ai/models>. The key is the `credential` of `OpenRouter`
 in the Agents vault; create one at <https://openrouter.ai/keys>.
 

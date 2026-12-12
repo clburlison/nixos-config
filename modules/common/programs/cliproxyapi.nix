@@ -266,11 +266,10 @@ in
         unset key
         exec ${pkgs.pi-coding-agent}/bin/pi "$@"
       '')
-      # programs.claude-code's own wrapper (claude-mem.nix), which passes
-      # its --plugin-dir flags, with the hub env added after its shebang:
-      # one wrapper, not a second one around it.
+      # The merged Claude Code wrapper (claude-mem.nix) with the hub env
+      # added after its shebang: still one wrapper.
       (pkgs.runCommand "claude-hub" { } ''
-        claude=${config.programs.claude-code.finalPackage}/bin/claude
+        claude=${config.clb.claudeCode.package}/bin/claude
         head -n 1 "$claude" | grep -q '^#!' || {
           echo "claude-hub: $claude is not a script" >&2
           exit 1

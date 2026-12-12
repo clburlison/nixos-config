@@ -137,9 +137,43 @@ let
       -c 'mcp_servers.claude-mem.default_tools_approval_mode="approve"' \
       "$@"
   '';
+
+  # Claude Code in one wrapper: nixpkgs' wrapper (env, PATH) with Home
+  # Manager's --plugin-dir flags added to its exec line, instead of Home
+  # Manager's wrapper around it. Each step checks the scripts' shape, so a
+  # format change fails the build.
+  claudeCode =
+    let
+      hm = config.programs.claude-code.finalPackage;
+      base = config.programs.claude-code.package;
+    in
+    pkgs.runCommand "claude-code-merged" { inherit (base) meta; } ''
+      hm=${hm}/bin/claude
+      base=${base}/bin/claude
+      fail() { echo "claude-code-merged: $*" >&2; exit 1; }
+      [ "$(readlink -f ${hm}/bin/.claude-wrapped)" = "$(readlink -f "$base")" ] \
+        || fail "$hm does not wrap $base"
+      [ "$(grep -c '^exec ' "$hm")" = 1 ] && [ "$(grep -c '^exec ' "$base")" = 1 ] \
+        || fail "expected one exec line in each wrapper"
+      args="$(sed -nE 's|^exec -a "\$0" "[^"]*/bin/\.claude-wrapped" (.*) "\$@"$|\1|p' "$hm")"
+      [ -n "$args" ] || fail "no --plugin-dir flags in $hm"
+      # Special in the sed replacement below.
+      case "$args" in *[\|\&\\]*) fail "unsupported character in: $args" ;; esac
+      mkdir -p $out/bin
+      sed -E '/^exec /s|"\$@"[[:space:]]*$|'"$args"' "$@"|' "$base" > $out/bin/claude
+      grep -qF -- "$args \"\$@\"" $out/bin/claude || fail "could not add the flags"
+      chmod +x $out/bin/claude
+    '';
 in
 {
   _class = "homeManager";
+
+  options.clb.claudeCode.package = lib.mkOption {
+    type = lib.types.package;
+    readOnly = true;
+    internal = true;
+    description = "Claude Code with its plugins, in one wrapper (claude-hub builds on it).";
+  };
 
   options.clb.claudeMem.apiKeyFile = lib.mkOption {
     type = lib.types.nullOr lib.types.str;
@@ -153,7 +187,11 @@ in
   };
 
   config = {
+    clb.claudeCode.package = claudeCode;
+
     home.packages = [
+      # Wins `bin/claude` over Home Manager's two-layer finalPackage.
+      (lib.hiPrio claudeCode)
       claudeMem
       codex
       # codex through the CLIProxyAPI hub when its key is present

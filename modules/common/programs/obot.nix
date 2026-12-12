@@ -80,7 +80,7 @@ in
       type = lib.types.lines;
       readOnly = true;
       description = ''
-        Shell snippet for the codex wrapper in claude-mem.nix: prepends the
+        Shell snippet for codex-hub in claude-mem.nix: prepends the
         vMCPs' `-c` overrides to "$@".
       '';
     };

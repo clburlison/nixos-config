@@ -126,16 +126,32 @@ let
         }
       '';
 
-  # Keep config.toml, hooks.json, project trusts, and login state writable.
-  # The package adds its inline hooks/MCP through targeted CLI overrides.
-  # Stock provider and login; codex-hub routes it through the hub.
-  codex = pkgs.writeShellScriptBin "codex" ''
+  # Codex with the hub (cliproxyapi.nix), Obot vMCPs, keymaps, and
+  # claude-mem's inline hooks/MCP, in one wrapper: claude-mem-codex's script
+  # with the env and flags added after its shebang. Config.toml, hooks.json,
+  # project trusts, and login state stay writable. The stock codex has none
+  # of this.
+  codexHubSetup = pkgs.writeText "codex-hub-setup" ''
+    ${config.clb.cliproxyapi.codexEnv}
     ${config.clb.obot.codexEnv}
-    exec ${claudeMem}/bin/claude-mem-codex \
+    set -- \
       -c 'tui.keymap.composer.submit=["enter"]' \
       -c 'tui.keymap.editor.insert_newline=["shift-enter"]' \
       -c 'mcp_servers.claude-mem.default_tools_approval_mode="approve"' \
       "$@"
+  '';
+  codexHub = pkgs.runCommand "codex-hub" { } ''
+    codex=${claudeMem}/bin/claude-mem-codex
+    fail() { echo "codex-hub: $*" >&2; exit 1; }
+    head -n 1 "$codex" | grep -q '^#!' || fail "$codex is not a script"
+    [ "$(grep -c '^exec ' "$codex")" = 1 ] || fail "expected one exec line in $codex"
+    mkdir -p $out/bin
+    {
+      head -n 1 "$codex"
+      cat ${codexHubSetup}
+      tail -n +2 "$codex"
+    } > $out/bin/codex-hub
+    chmod +x $out/bin/codex-hub
   '';
 
   # The stock Claude Code binary, unwrapped. nixpkgs' wrapper env goes in
@@ -209,13 +225,8 @@ in
       # Wins `bin/claude` over Home Manager's plugin wrapper.
       (lib.hiPrio stockClaude)
       claudeMem
-      codex
-      # codex through the CLIProxyAPI hub when its key is present
-      # (cliproxyapi.nix).
-      (pkgs.writeShellScriptBin "codex-hub" ''
-        ${config.clb.cliproxyapi.codexEnv}
-        exec ${codex}/bin/codex "$@"
-      '')
+      pkgs.codex
+      codexHub
     ]
     # Claude Code's sandbox needs these on Linux; nixpkgs' wrapper added
     # them to its PATH.

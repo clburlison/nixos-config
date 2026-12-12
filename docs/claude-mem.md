@@ -27,9 +27,10 @@ upstream installer during Home Manager activation.
 Only `claude-hub` loads the Nix plugin, and the Nix MCP servers, through
 `--plugin-dir` flags (`modules/common/programs/claude-mem.nix`). The stock
 `claude` is the unwrapped binary, with no Nix plugins.
-Codex's wrapper supplies inline hook and MCP `--config` overrides, leaving your
-existing `~/.codex/config.toml`, `hooks.json`, trust records, and login writable.
-Existing file-based hooks still run. The wrapper takes precedence for the seven
+Only `codex-hub` supplies inline hook and MCP `--config` overrides, leaving
+your existing `~/.codex/config.toml`, `hooks.json`, trust records, and login
+writable; the stock `codex` is the unwrapped binary. Existing file-based hooks
+still run. `codex-hub` takes precedence for the seven
 inline hook event keys it supplies; don't separately configure those same
 claude-mem hooks or install its native Codex plugin.
 

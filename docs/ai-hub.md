@@ -359,14 +359,13 @@ v8.0.70. Upstream builds that list from every provider's models;
 `patches/cliproxyapi-muse-catalog-meta-only.patch` keeps it to the models a
 Meta credential serves, so the Muse picker shows only Muse models.
 
-The Antigravity CLI (`agy`) is opt-in per host (`clb.antigravity.enable`,
-on for clb-work, clb-mini and ai-hub;
-`modules/common/programs/antigravity.nix`). Its wrapper
+The Antigravity CLI (`agy`) is on for every workstation
+(`clb.antigravity.enable`, `modules/common/programs/antigravity.nix`). Its wrapper
 sets agy's model gateway (`AGY_LLM_GATEWAY_*`) to the hub in OpenAI
 format, since Claude tool calls fail through the Gemini format. agy rejects
 a plain-http gateway unless it's on loopback, so `clb.antigravity.hubUrl`
-must be loopback (clb-work's proxy, ai-hub itself) or https. Other Macs use
-the hub's tailnet HTTPS port, `https://ai-hub.mermaid-agama.ts.net:8443`
+must be loopback (clb-work's proxy, ai-hub itself) or https. Other hosts
+default to the hub's tailnet HTTPS port, `https://ai-hub.mermaid-agama.ts.net:8443`
 (Tailscale Serve, `cliproxyapi-tailscale-serve.service`), so they need
 Tailscale up. `clb.antigravity.models` lists the models agy
 offers, and the first is the default. Activation merges claude-mem's hooks

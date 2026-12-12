@@ -95,12 +95,21 @@ let
           cat ${lib.escapeShellArg (toString obot.apiKeyFile)} 2>/dev/null
         }
       '';
+
+  # A URL agy accepts as its gateway.
+  agyAccepts =
+    url:
+    builtins.match "https://.*|http://(127\\.[0-9.]+|localhost|\\[::1])(:[0-9]+)?(/.*)?" url != null;
 in
 {
   _class = "homeManager";
 
   options.clb.antigravity = {
-    enable = lib.mkEnableOption "the Antigravity CLI (agy) through the hub, with claude-mem";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to enable the Antigravity CLI (agy) through the hub, with claude-mem.";
+    };
     models = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       # The hub's per-effort models; the first is the default.
@@ -118,8 +127,9 @@ in
     };
     hubUrl = lib.mkOption {
       type = lib.types.str;
-      default = hub.url;
-      defaultText = lib.literalExpression "config.clb.cliproxyapi.url";
+      # The hub URL when agy accepts it, else the tailnet HTTPS port.
+      default = if agyAccepts hub.url then hub.url else "https://ai-hub.mermaid-agama.ts.net:8443";
+      defaultText = lib.literalMD "`config.clb.cliproxyapi.url` when loopback or https, else the hub's tailnet HTTPS URL";
       example = "https://ai-hub.mermaid-agama.ts.net:8443";
       description = ''
         Hub URL for agy, without /v1. agy rejects a remote plain-http
@@ -133,11 +143,7 @@ in
     assertions = [
       {
         # agy refuses a remote plain-http gateway.
-        assertion =
-          !hub.enable
-          ||
-            builtins.match "https://.*|http://(127\\.[0-9.]+|localhost|\\[::1])(:[0-9]+)?(/.*)?" cfg.hubUrl
-            != null;
+        assertion = !hub.enable || agyAccepts cfg.hubUrl;
         message = "clb.antigravity.hubUrl must be loopback or https; agy rejects remote plain http.";
       }
     ];

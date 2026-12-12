@@ -17,11 +17,9 @@
   # CPU microcode and NIC firmware.
   hardware.enableRedistributableFirmware = true;
 
-  # This node's tailnet address. ai-hub's until the mini-PC joins the
-  # tailnet as ai-hub-next; then its own (docs/ai-hub-migration.md, C2).
-  # Binding an address the host doesn't have yet is allowed
-  # (net.ipv4.ip_nonlocal_bind in claude-mem-server.nix).
-  clb.aiHub.tailnetIp = "100.75.137.72";
+  # This node's tailnet address as ai-hub-next. At the identity flip it
+  # becomes ai-hub's (docs/ai-hub-migration.md, E1).
+  clb.aiHub.tailnetIp = "100.115.225.84";
 
   # Set at install time. Read the NixOS release notes before changing.
   system.stateVersion = "26.05";

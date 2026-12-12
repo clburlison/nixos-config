@@ -55,9 +55,9 @@ let
 
   stateDir = "/var/lib/claude-mem-server";
 
-  # ai-hub's tailnet address (stable per node). Postgres is published
-  # only here, so database clients on the tailnet can connect.
-  tailnetIp = "100.75.137.72";
+  # This machine's tailnet address (hub.nix). Postgres is published only
+  # here, so database clients on the tailnet can connect.
+  inherit (config.clb.aiHub) tailnetIp;
 
   # A fixed project name keeps the volumes (claude-mem_postgres-data, ...)
   # stable when the source store path changes on upgrade.

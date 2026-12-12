@@ -8,7 +8,7 @@
 {
   _class = "homeManager";
 
-  # The claude-mem hosted server runs here (system.nix), so skip the
+  # The claude-mem hosted server runs here (hub.nix), so skip the
   # tailnet round trip.
   home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://127.0.0.1:37877";
   # Its op-agents secret (claude-mem-server.nix), for the MCP server.
@@ -23,8 +23,8 @@
 
   # T3 Code server, reachable directly on port 3773 (LAN or tailnet IP, plain
   # HTTP) and over HTTPS on the tailnet through Tailscale Serve. Lingering
-  # (system.nix) starts it at boot; the host user is a Tailscale operator so
-  # it can configure Serve. system.nix opens the port. See
+  # (hub.nix) starts it at boot; the host user is a Tailscale operator so
+  # it can configure Serve. hub.nix opens the port. See
   # docs/ai-hub.md step 10.
   systemd.user.services.t3-serve = {
     Unit.Description = "T3 Code server on the tailnet";

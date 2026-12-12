@@ -24,6 +24,12 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    # Declarative disk layouts for NixOS hosts (hosts/<name>/disko.nix).
+    disko = {
+      url = "github:nix-community/disko/latest";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     darwin.url = "github:nix-darwin/nix-darwin/nix-darwin-26.05";
     darwin.inputs.nixpkgs.follows = "nixpkgs";
 
@@ -96,6 +102,13 @@
           user = "clburlison";
         };
         ai-hub = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+        };
+        # Temporary: the mini-PC replacing ai-hub, until the move is done
+        # (docs/ai-hub-migration.md). Then ai-hub takes its files.
+        ai-hub-next = {
           system = "x86_64-linux";
           platform = "nixos";
           user = "clburlison";

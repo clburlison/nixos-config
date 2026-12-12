@@ -31,7 +31,7 @@ All in [ai-hub.md](ai-hub.md):
 
 | Step | What |
 | --- | --- |
-| [1](ai-hub.md#1-create-the-proxmox-vm), [2](ai-hub.md#2-partition-and-mount) | Create the VM, partition and mount |
+| [1](ai-hub.md#1-prepare-the-mini-pc-and-usb-installer), [2](ai-hub.md#2-partition-and-mount) | Firmware settings, USB installer, partition and mount |
 | [3](ai-hub.md#3-generate-and-push-the-hardware-file-required) | Generate the hardware file and push it from a machine with GitHub access |
 | [4](ai-hub.md#4-install) | Install and reboot |
 | [5](ai-hub.md#5-ssh-in-and-clone), [6](ai-hub.md#6-bootstrap-home-manager) | SSH in with a forwarded agent, clone, bootstrap Home Manager |
@@ -60,6 +60,7 @@ All in [ai-hub.md](ai-hub.md):
 | Guide | Covers |
 | --- | --- |
 | [ai-hub.md](ai-hub.md) | The NixOS hub: install, Tailscale, T3 Code, CLIProxyAPI, CPA Usage Keeper, claude-mem server, Obot MCP gateway |
+| [ai-hub-migration.md](ai-hub-migration.md) | Moving ai-hub and its data to new hardware |
 | [proxmox-lxc.md](proxmox-lxc.md) | Proxmox LXC server template (`nixos`) and cloning new server hosts |
 | [macos.md](macos.md) | Installing a Mac |
 | [op-agents.md](op-agents.md) | The one secret per host, the Agents vault items, rotating secrets |

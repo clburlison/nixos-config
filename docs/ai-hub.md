@@ -1,20 +1,26 @@
 # ai-hub
 
-Headless NixOS host for the AI subscription tooling: a Proxmox VM, x86_64,
-reached over SSH. It is the hub every other host uses: the Claude and Codex
+Headless NixOS host for the AI subscription tooling: a bare-metal mini-PC,
+x86_64, wired Ethernet, reached over SSH. (Until
+[ai-hub-migration.md](ai-hub-migration.md) is done, ai-hub is still the
+Proxmox VM and the mini-PC is `ai-hub-next`; follow that guide, not
+steps 1 to 4 here.) It is the hub every other host uses: the Claude and Codex
 logins (CLIProxyAPI), usage analytics, the shared memory server
 (claude-mem), the MCP gateway (Obot), and a T3 Code server. General
 development happens elsewhere. Defined by the `ai-hub` entry in the host
 table (`flake.nix`), the NixOS platform aggregator (`modules/nixos/`), and
-the host override files in `hosts/ai-hub/`. Files named below without a
-path are in that directory.
+the host override files in `hosts/ai-hub/` (`system.nix` for this
+machine, `hub.nix` for the services). Files named below without a path are
+in that directory.
 
 Do the steps in order; each one assumes the ones before it. Where it fits in
-the whole setup: [docs/README.md](README.md).
+the whole setup: [docs/README.md](README.md). To move an existing ai-hub to
+new hardware with its data, follow
+[ai-hub-migration.md](ai-hub-migration.md) instead; it reuses steps 1 to 6.
 
 | Step | Needs |
 | --- | --- |
-| [1. Create the Proxmox VM](#1-create-the-proxmox-vm) | |
+| [1. Prepare the mini-PC and USB installer](#1-prepare-the-mini-pc-and-usb-installer) | a Mac, a USB drive (2 GB or more) |
 | [2. Partition and mount](#2-partition-and-mount) | |
 | [3. Generate and push the hardware file](#3-generate-and-push-the-hardware-file-required) | a machine that can push to GitHub |
 | [4. Install](#4-install) | |
@@ -30,58 +36,69 @@ the whole setup: [docs/README.md](README.md).
 | [14. AI usage analytics](#14-ai-usage-analytics) | 11 |
 | [15. Obot MCP gateway](#15-obot-mcp-gateway) | 7, 9 |
 
-## 1. Create the Proxmox VM
+## 1. Prepare the mini-PC and USB installer
+
+### Firmware (BIOS/UEFI setup)
 
 | Setting | Value |
 | --- | --- |
-| Machine | Default (`i440fx`). The committed hardware file matches it |
-| BIOS | OVMF (UEFI), with an EFI disk. Uncheck "Pre-Enroll keys" |
-| CPU type | `host` |
-| SCSI controller | VirtIO SCSI (`virtio-scsi-pci` or `virtio-scsi-single`) |
-| Disk | On the VirtIO SCSI controller |
-| Network | VirtIO (paravirtualized) NIC |
-| QEMU guest agent | Enabled (Options > QEMU Guest Agent) |
+| Boot mode | UEFI only (CSM/Legacy off) |
+| Secure Boot | Off. It rejects the unsigned ISO and systemd-boot |
+| Restore on AC power loss | Power On, so the hub comes back after an outage |
+| Fast Boot | Off, so the firmware sees the USB drive |
+| Network | Wired Ethernet. Reserve a fixed LAN IP for its MAC in DHCP |
 
-Attach the Determinate NixOS installer ISO (from
-<https://docs.determinate.systems>) and boot it.
+### USB installer
 
-Pre-enrolled keys turn on Secure Boot, which rejects the unsigned ISO and
-systemd-boot with `BdsDxe: ... Access Denied`. If the EFI disk already
-has keys, press Esc at boot and turn off Device Manager > Secure Boot
-Configuration > Attempt Secure Boot.
+Download the Determinate NixOS installer ISO for x86_64 (from
+<https://docs.determinate.systems>). The stock minimal ISO from
+<https://nixos.org/download> also works: `nixos-install --flake` installs
+Determinate Nix from the flake either way. On a Mac, find the USB drive and
+write the ISO to it. `dd` overwrites the target, so check the disk number:
+
+```sh
+diskutil list external          # find /dev/diskN for the USB drive
+diskutil unmountDisk /dev/diskN
+sudo dd if=~/Downloads/<installer>.iso of=/dev/rdiskN bs=4m status=progress
+diskutil eject /dev/diskN
+```
+
+Plug in Ethernet and the USB drive, open the firmware's one-time boot menu
+(often F7, F11 or F12) and pick the USB drive's UEFI entry.
 
 ## 2. Partition and mount
 
+The disk layout is `disko.nix` (GPT, 1 GiB EFI system partition, ext4 root
+on the rest); `system.nix` imports it, so it also defines `fileSystems`.
 From the installer console. It logs in as `nixos`, so become root first;
-steps 2 through 4 all run as root. Replace `/dev/sda` with the VM disk.
+steps 2 through 4 all run as root.
 
 ```sh
 sudo -i
-parted /dev/sda -- mklabel gpt
-parted /dev/sda -- mkpart ESP fat32 1MiB 1GiB
-parted /dev/sda -- set 1 esp on
-parted /dev/sda -- mkpart root ext4 1GiB 100%
-
-mkfs.fat -F 32 -n boot /dev/sda1
-mkfs.ext4 -L nixos /dev/sda2
-
-mount /dev/disk/by-label/nixos /mnt
-mount --mkdir -o umask=077 /dev/disk/by-label/boot /mnt/boot
-```
-
-`parted` prints "You may need to update /etc/fstab" after each change.
-Ignore it. Step 3 records the mounts in `hardware-configuration.nix`.
-
-## 3. Generate and push the hardware file (required)
-
-`hardware-configuration.nix` is a placeholder. Generate the
-real one:
-
-```sh
 nix-shell -p git
 git clone https://github.com/clburlison/nixos-config /tmp/nixos-config
 cd /tmp/nixos-config
-nixos-generate-config --root /mnt --show-hardware-config \
+lsblk -o NAME,SIZE,MODEL,TRAN
+```
+
+If the internal disk isn't `/dev/nvme0n1`, change `device` in
+`hosts/ai-hub/disko.nix` and push that with step 3. Then wipe, partition,
+format and mount it at `/mnt`, with the disko version pinned in
+`flake.lock`. It destroys everything on the disk and asks first:
+
+```sh
+nix run --inputs-from . disko -- --mode destroy,format,mount \
+  hosts/ai-hub/disko.nix
+findmnt -R /mnt   # / and /boot
+```
+
+## 3. Generate and push the hardware file (required)
+
+`hardware-configuration.nix` is a placeholder. Generate the real one,
+without filesystems (`disko.nix` defines them):
+
+```sh
+nixos-generate-config --root /mnt --no-filesystems --show-hardware-config \
   > hosts/ai-hub/hardware-configuration.nix
 git add hosts/ai-hub/hardware-configuration.nix
 ```
@@ -115,7 +132,8 @@ password once. Wheel `sudo` asks for it, and it is not stored in the repo:
 nixos-enter --root /mnt -c 'passwd clburlison'
 ```
 
-Detach the ISO and reboot.
+Remove the USB drive and reboot. If the firmware boots the old entry or
+nothing, put "Linux Boot Manager" first in its boot order.
 
 The new install has a new SSH host key, so it can't decrypt the committed
 op-agents token yet. Until step 7, `op-agents` fails after a 10-minute
@@ -212,7 +230,7 @@ git remote set-url origin git@github.com:clburlison/nixos-config.git
 
 ## 9. Tailscale
 
-`tailscaled` starts at boot (`services.tailscale` in `system.nix`). Log in
+`tailscaled` starts at boot (`services.tailscale` in `hub.nix`). Log in
 once; the node key in `/var/lib/tailscale` reconnects it on every boot
 after that:
 
@@ -225,7 +243,7 @@ In the Tailscale admin console, open the machine and choose **Disable key
 expiry**, or it drops off the tailnet when the key expires (180 days by
 default).
 
-The tailnet address is pinned as `tailnetIp` in `claude-mem-server.nix`
+The tailnet address is pinned as `clb.aiHub.tailnetIp` in `system.nix`
 (Postgres and the viewer bind it). It is stable per node; after
 re-registering the node, check `tailscale ip -4` and update it.
 
@@ -567,8 +585,8 @@ restarts Caddy within the hour, or now with
 
 ### Postgres
 
-Postgres is published on the tailnet address only (`tailnetIp` in
-`claude-mem-server.nix`), for database clients. The password is in
+Postgres is published on the tailnet address only (`clb.aiHub.tailnetIp` in
+`system.nix`), for database clients. The password is in
 `/var/lib/claude-mem-server/postgres.env`:
 
 ```sh
@@ -808,8 +826,8 @@ Clients that only do stdio can use `mcp-proxy` as a bridge.
 `/var/lib/obot/data` to `/var/lib/obot/backups/obot-data-<version>-<time>.tar.gz`,
 starts it again, and keeps 14 days. A failed run leaves no partial
 archive. The encryption key isn't in the archive; it is in your Private
-vault (Secrets, above). The archives stay on this VM; the Proxmox VM backup is the
-off-host copy. Run one now with `sudo systemctl start obot-backup`.
+vault (Secrets, above). The archives stay on this host's disk, and
+nothing copies them off it yet. Run one now with `sudo systemctl start obot-backup`.
 
 Restore, onto the same pinned version (the archive name says which). The
 archive may predate a key revocation, so bring it up with the sidecar off

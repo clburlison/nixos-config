@@ -92,8 +92,9 @@ There is no role layer. Config for one host goes in `hosts/<name>/`. If a second
 
 ## AI agents
 
-Claude Code and Codex route through the CLIProxyAPI hub on ai-hub, and
-Claude Code and Codex share [Nix-managed claude-mem](docs/claude-mem.md)
+`claude-hub`, `codex-hub`, `pi-hub`, and `agy-hub` route through the
+CLIProxyAPI hub on ai-hub (T3 Code uses them); the stock commands keep the
+provider's own login. Claude Code and Codex share [Nix-managed claude-mem](docs/claude-mem.md)
 backed by the hosted server there. See [docs/README.md](docs/README.md).
 
 ## Other

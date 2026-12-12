@@ -60,8 +60,8 @@ fits in the whole setup:
    rm ./task
    ```
 
-Claude Code and Codex now route through the CLIProxyAPI hub on ai-hub,
-with no further step ([ai-hub.md](ai-hub.md#clients)).
+`claude-hub` and `codex-hub` now route through the CLIProxyAPI hub on
+ai-hub, with no further step ([ai-hub.md](ai-hub.md#clients)).
 
 ## 3. Shared memory
 

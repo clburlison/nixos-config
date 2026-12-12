@@ -1,10 +1,13 @@
-# Route Claude Code, Codex, Muse Code, and pi through the CLIProxyAPI hub on
-# ai-hub (docs/ai-hub.md step 11), on every host. They keep their
-# usual config dirs (~/.claude, ~/.codex, ~/.config/muse, ~/.pi). The access key
-# is a secret, so it stays out of Nix: the wrappers read it at each run.
+# *-hub wrappers (claude-hub, codex-hub, muse-hub, pi-hub; agy-hub in
+# antigravity.nix) route Claude Code, Codex, Muse Code, and pi through the
+# CLIProxyAPI hub on ai-hub (docs/ai-hub.md step 11), on every host. The
+# stock commands (claude, codex, pi) keep the provider's behavior. Both use
+# the usual config dirs (~/.claude, ~/.codex, ~/.config/muse, ~/.pi). The
+# access key is a secret, so it stays out of Nix: the wrappers read it at
+# each run.
 # Darwin reads op-agents' keychain cache of the Agents vault item; Linux
-# reads apiKeyFile, e.g. from the system's op-agents secrets. A host without
-# the key keeps its own Claude and Codex logins.
+# reads apiKeyFile, e.g. from the system's op-agents secrets. Without the
+# key, a *-hub wrapper runs its stock command unchanged.
 {
   config,
   lib,
@@ -25,6 +28,20 @@ let
       config.clb.opAgents.secrets.cliproxyapi-api-key.readCommand
     else
       "cat ${lib.escapeShellArg cfg.apiKeyFile} 2>/dev/null";
+
+  # Claude Code through the hub. The wrapper's shell runs with -e.
+  claudeHubEnv = ''
+    if key="$(${readKey})" && [ -n "$key" ]; then
+      export ANTHROPIC_AUTH_TOKEN="$key"
+      export ANTHROPIC_BASE_URL=${lib.escapeShellArg cfg.url}
+      # With a custom base URL and token, Claude Code writes the prompt
+      # cache with a 5-minute TTL instead of the subscription's 1 hour,
+      # so every pause over 5 minutes rewrites the whole cache.
+      # https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself
+      export CLAUDE_CODE_PROMPT_CACHE_TTL=1h
+    fi
+    unset key
+  '';
 
   # Codex provider for the hub, as in the gist; the key comes from
   # CLIPROXYAPI_API_KEY instead of the config file.
@@ -129,7 +146,7 @@ in
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Route through the hub. Off, Claude Code, Codex, and Muse Code use their own logins, and pi has no hub models.";
+      description = "Route the *-hub wrappers through the hub. Off, they behave like the stock commands, and pi has no hub models.";
     };
     url = lib.mkOption {
       type = lib.types.str;
@@ -157,7 +174,7 @@ in
       type = lib.types.lines;
       readOnly = true;
       description = ''
-        Shell snippet for the agy wrapper in antigravity.nix: when the key
+        Shell snippet for the agy-hub wrapper in antigravity.nix: when the key
         is available, exports it and the wire protocol for agy's model
         gateway. The wrapper sets the gateway URL.
       '';
@@ -166,7 +183,7 @@ in
       type = lib.types.lines;
       readOnly = true;
       description = ''
-        Shell snippet for the codex wrapper in claude-mem.nix: when the key
+        Shell snippet for the codex-hub wrapper in claude-mem.nix: when the key
         is available, exports it and prepends the hub provider's `-c`
         overrides to "$@".
       '';
@@ -235,46 +252,46 @@ in
       cliproxyapi-api-key.reference = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
     };
 
-    # Muse Code with the hub key as META_API_KEY. The hub needs the Muse
-    # Code client endpoints (packages/cliproxyapi.nix) and a Meta login.
-    # pi with the hub key as CLIPROXYAPI_API_KEY, for models.json.
+    # Stock pi, plus pi-hub with the hub key as CLIPROXYAPI_API_KEY for
+    # models.json. Muse Code only as muse-hub, with the hub key as
+    # META_API_KEY: its endpoint pin (below) is global, so a stock `muse`
+    # would reach the hub without a key. The hub needs the Muse Code client
+    # endpoints (packages/cliproxyapi.nix) and a Meta login.
     home.packages = [
-      (pkgs.symlinkJoin {
-        name = "pi-coding-agent-cliproxyapi";
-        paths = [ pkgs.pi-coding-agent ];
-        postBuild = ''
-          rm $out/bin/pi
-          cat > $out/bin/pi <<'EOF'
-          #! ${pkgs.bash}/bin/bash
-          if key="$(${readKey})" && [ -n "$key" ]; then
-            export CLIPROXYAPI_API_KEY="$key"
-          fi
-          unset key
-          exec -a "$0" ${pkgs.pi-coding-agent}/bin/pi "$@"
-          EOF
-          chmod +x $out/bin/pi
-        '';
-        inherit (pkgs.pi-coding-agent) meta;
-      })
+      pkgs.pi-coding-agent
+      (pkgs.writeShellScriptBin "pi-hub" ''
+        if key="$(${readKey})" && [ -n "$key" ]; then
+          export CLIPROXYAPI_API_KEY="$key"
+        fi
+        unset key
+        exec ${pkgs.pi-coding-agent}/bin/pi "$@"
+      '')
+      # programs.claude-code's own wrapper (claude-mem.nix), which passes
+      # its --plugin-dir flags, with the hub env added after its shebang:
+      # one wrapper, not a second one around it.
+      (pkgs.runCommand "claude-hub" { } ''
+        claude=${config.programs.claude-code.finalPackage}/bin/claude
+        head -n 1 "$claude" | grep -q '^#!' || {
+          echo "claude-hub: $claude is not a script" >&2
+          exit 1
+        }
+        mkdir -p $out/bin
+        {
+          head -n 1 "$claude"
+          cat ${pkgs.writeText "claude-hub-env" claudeHubEnv}
+          tail -n +2 "$claude"
+        } > $out/bin/claude-hub
+        chmod +x $out/bin/claude-hub
+      '')
     ]
     ++ lib.optional museEnabled (
-      pkgs.symlinkJoin {
-        name = "muse-code-cliproxyapi";
-        paths = [ pkgs.muse-code ];
-        postBuild = ''
-          rm $out/bin/muse
-          cat > $out/bin/muse <<'EOF'
-          #! ${pkgs.bash}/bin/bash
-          if key="$(${readKey})" && [ -n "$key" ]; then
-            export META_API_KEY="$key"
-          fi
-          unset key
-          exec -a "$0" ${pkgs.muse-code}/bin/muse "$@"
-          EOF
-          chmod +x $out/bin/muse
-        '';
-        inherit (pkgs.muse-code) meta;
-      }
+      pkgs.writeShellScriptBin "muse-hub" ''
+        if key="$(${readKey})" && [ -n "$key" ]; then
+          export META_API_KEY="$key"
+        fi
+        unset key
+        exec ${pkgs.muse-code}/bin/muse "$@"
+      ''
     );
 
     # Pin Muse Code's endpoint to the hub in its mutable settings.json,
@@ -307,36 +324,6 @@ in
     # pi's own settings.json stays mutable (it saves the default model).
     home.file.".pi/agent/models.json" = lib.mkIf cfg.enable {
       text = builtins.toJSON piModels;
-    };
-
-    # programs.claude-code (claude-mem.nix) wraps this again with its plugins.
-    programs.claude-code.package = pkgs.symlinkJoin {
-      name = "claude-code-cliproxyapi";
-      paths = [ pkgs.claude-code ];
-      postBuild = ''
-        rm $out/bin/claude
-        cat > $out/bin/claude <<'EOF'
-        #! ${pkgs.bash}/bin/bash
-        # CLAUDE_NO_PROXY=1 skips the hub so the claude.ai login applies,
-        # which is what loads claude.ai connectors.
-        # It also drops proxy vars inherited from a proxied parent session.
-        if [ "''${CLAUDE_NO_PROXY:-}" = 1 ]; then
-          unset ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_PROMPT_CACHE_TTL
-        elif key="$(${readKey})" && [ -n "$key" ]; then
-          export ANTHROPIC_AUTH_TOKEN="$key"
-          export ANTHROPIC_BASE_URL=${lib.escapeShellArg cfg.url}
-          # With a custom base URL and token, Claude Code writes the prompt
-          # cache with a 5-minute TTL instead of the subscription's 1 hour,
-          # so every pause over 5 minutes rewrites the whole cache.
-          # https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself
-          export CLAUDE_CODE_PROMPT_CACHE_TTL=1h
-        fi
-        unset key
-        exec -a "$0" ${pkgs.claude-code}/bin/claude "$@"
-        EOF
-        chmod +x $out/bin/claude
-      '';
-      inherit (pkgs.claude-code) meta;
     };
   };
 }

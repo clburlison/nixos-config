@@ -125,6 +125,18 @@ let
           ${readKey}
         }
       '';
+
+  # Keep config.toml, hooks.json, project trusts, and login state writable.
+  # The package adds its inline hooks/MCP through targeted CLI overrides.
+  # Stock provider and login; codex-hub routes it through the hub.
+  codex = pkgs.writeShellScriptBin "codex" ''
+    ${config.clb.obot.codexEnv}
+    exec ${claudeMem}/bin/claude-mem-codex \
+      -c 'tui.keymap.composer.submit=["enter"]' \
+      -c 'tui.keymap.editor.insert_newline=["shift-enter"]' \
+      -c 'mcp_servers.claude-mem.default_tools_approval_mode="approve"' \
+      "$@"
+  '';
 in
 {
   _class = "homeManager";
@@ -143,18 +155,12 @@ in
   config = {
     home.packages = [
       claudeMem
-      # Keep config.toml, hooks.json, project trusts, and login state writable.
-      # The package adds its inline hooks/MCP through targeted CLI overrides.
-      # Routes through the CLIProxyAPI hub when its key is present
+      codex
+      # codex through the CLIProxyAPI hub when its key is present
       # (cliproxyapi.nix).
-      (pkgs.writeShellScriptBin "codex" ''
+      (pkgs.writeShellScriptBin "codex-hub" ''
         ${config.clb.cliproxyapi.codexEnv}
-        ${config.clb.obot.codexEnv}
-        exec ${claudeMem}/bin/claude-mem-codex \
-          -c 'tui.keymap.composer.submit=["enter"]' \
-          -c 'tui.keymap.editor.insert_newline=["shift-enter"]' \
-          -c 'mcp_servers.claude-mem.default_tools_approval_mode="approve"' \
-          "$@"
+        exec ${codex}/bin/codex "$@"
       '')
     ];
 

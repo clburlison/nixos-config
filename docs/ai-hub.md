@@ -353,33 +353,38 @@ curl -s http://ai-hub.mermaid-agama.ts.net:8317/v1/models \
 
 ### Clients
 
-Claude Code and Codex route through the hub on every host
-(`modules/common/programs/cliproxyapi.nix`), in their usual `~/.claude` and
-`~/.codex`. Their wrappers read the key at each run and set
+On every host, `claude-hub`, `codex-hub`, `pi-hub`, and `agy-hub` route
+their agents through the hub (`modules/common/programs/cliproxyapi.nix`,
+`antigravity.nix`), in the usual `~/.claude`, `~/.codex`, `~/.pi`, and
+`~/.gemini`. The stock `claude`, `codex`, `pi`, and `agy` keep the
+provider's own login and behavior. The `*-hub` wrappers read the key at
+each run and set
 `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, and
 `CLAUDE_CODE_PROMPT_CACHE_TTL=1h` for Claude (through a custom base URL it
 otherwise caches for 5 minutes, not the subscription's 1 hour), and a
 `cliproxyapi` model provider for Codex. `settings.json` and `config.toml`
-stay untouched. T3 Code runs the same wrappers: on every host, activation
+stay untouched. Without the key, a `*-hub` wrapper runs its stock command
+unchanged. T3 Code runs the `*-hub` wrappers: on every host, activation
 merges its Claude and Codex (**Use existing CLI**) providers, and Muse
 Code's (disabled unless `clb.museCode.enable`), into
 `~/.t3/userdata/settings.json`, with each wrapper's absolute path
 (`modules/common/programs/t3.nix`, `clb.t3.providerInstances`).
 
-Muse Code (`muse`) is off by default; `clb.museCode.enable = true;` in a
+Muse Code (`muse-hub`) is off by default; `clb.museCode.enable = true;` in a
 host override turns it on. It reads its endpoint only from settings.json: `--base-url`
 makes it withhold its key, and `-c` works only on `exec` and `serve`. So
 activation merges `endpoint_transport` (the hub's `/v1`, bearer auth) into
 the mutable `~/.config/muse/settings.json` and leaves every other setting
-alone. The wrapper exports the hub key as `META_API_KEY`. Before it runs, Muse fetches
+alone. That pin is global, so Muse Code is installed only as `muse-hub`,
+which exports the hub key as `META_API_KEY`. Before it runs, Muse fetches
 `/muse-code/models` from the origin's root, which CLIProxyAPI serves since
 v8.0.70. Upstream builds that list from every provider's models;
 `patches/cliproxyapi-muse-catalog-meta-only.patch` keeps it to the models a
 Meta credential serves, so the Muse picker shows only Muse models.
 
-The Antigravity CLI (`agy`) is on for every workstation
-(`clb.antigravity.enable`, `modules/common/programs/antigravity.nix`). Its wrapper
-sets agy's model gateway (`AGY_LLM_GATEWAY_*`) to the hub in OpenAI
+The Antigravity CLI (`agy`, and `agy-hub`) is on for every workstation
+(`clb.antigravity.enable`, `modules/common/programs/antigravity.nix`).
+`agy-hub` sets agy's model gateway (`AGY_LLM_GATEWAY_*`) to the hub in OpenAI
 format, since Claude tool calls fail through the Gemini format. agy rejects
 a plain-http gateway unless it's on loopback, so `clb.antigravity.hubUrl`
 must be loopback (clb-work's proxy, ai-hub itself) or https. Other hosts
@@ -393,15 +398,16 @@ Obot key is written into `mcp_config.json` (mode 600) and refreshed at each
 switch. Skills from agent-skills sync to `~/.gemini/config/skills`.
 
 In T3 Code, use the built-in **Antigravity** provider: activation enables
-it with the wrapper as its binary (T3 accepts a custom binary named
-`agy`), so it uses the hub. T3 runs agy with a private `GEMINI_HOME`,
+it with `agy-hub` as its binary, so it uses the hub. T3 accepts a custom
+binary only when its name or real path ends in `agy`, so `agy-hub` is a
+link to a script named `agy`. T3 runs agy with a private `GEMINI_HOME`,
 `~/.t3/userdata/providers/antigravity/<sha256 of "antigravity">`, and at
 each start links `~/.gemini`'s skills and `AGENTS.md`/`GEMINI.md` into it;
 activation links `hooks.json` and `mcp_config.json` into its `config/`.
 agy groups the hub's per-effort names (below) into one model with a
 **Thinking Level** setting, in its own `/model` and in T3 Code. The first-listed name is the default level. agy
 labels each group with that id (e.g. `claude-opus-5-5-high`) and takes no
-display names, so the wrapper runs `agy acp` through a `jq` filter that
+display names, so `agy-hub` runs `agy acp` through a `jq` filter that
 swaps in the `label`s from `lib/effort-models.nix` (Gemini 4 Neon, Claude
 Opus 5.5). T3 Code shows those; agy's own `/model` still shows ids. The
 hub's ids don't change, so other clients' lists are unaffected.
@@ -435,16 +441,14 @@ op-agents' keychain cache of `op://Agents/CLIProxyAPI/cliproxyapi-api-key`
 step beyond the op-agents token.
 
 Check that cache writes use the 1-hour TTL: run
-`claude -p hello --output-format json` and look for
+`claude-hub -p hello --output-format json` and look for
 `ephemeral_1h_input_tokens` in `usage.cache_creation`. The 1-hour request
 travels partly in the `anthropic-beta` header, so the hub must forward it.
 
-`CLAUDE_NO_PROXY=1 claude` skips the hub for one run, e.g. for claude.ai
-connectors, which only load with the claude.ai login. Without the key, a
-host keeps its own Claude and Codex logins (Muse Code needs
-`clb.cliproxyapi.enable = false;`, since its endpoint pin is static). To
-sign in directly on a Mac
-(e.g. clb-work), set `clb.cliproxyapi.enable = false;` in its host override
+Use the stock `claude` for claude.ai connectors, which only load with the
+claude.ai login. To drop the hub on a Mac (e.g. clb-work), so the `*-hub`
+wrappers act like the stock commands and Muse Code loses its endpoint
+pin, set `clb.cliproxyapi.enable = false;` in its host override
 file, then drop the cache:
 `security delete-generic-password -s op-agents:cliproxyapi-api-key`.
 

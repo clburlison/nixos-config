@@ -1,9 +1,9 @@
 # T3 Code provider instances. Activation merges them into T3's mutable
 # settings.json, keeping every other setting and instance field. Claude
 # Code, Codex, and Muse Code (when clb.museCode.enable) run the profile's
-# wrappers (cliproxyapi.nix)
-# by absolute path: the T3 app's PATH may lack the profile. Other modules
-# add instances (antigravity.nix).
+# hub wrappers (claude-hub, codex-hub, muse-hub; cliproxyapi.nix) by
+# absolute path: the T3 app's PATH may lack the profile. Other modules add
+# instances (agy-hub, antigravity.nix).
 {
   config,
   lib,
@@ -35,7 +35,7 @@ in
         enabled = true;
         config = {
           enabled = true;
-          binaryPath = bin "claude";
+          binaryPath = bin "claude-hub";
         };
       };
       # "Use existing CLI": T3 runs this codex with its usual ~/.codex.
@@ -45,7 +45,7 @@ in
         config = {
           enabled = true;
           setupMode = "existing";
-          binaryPath = bin "codex";
+          binaryPath = bin "codex-hub";
         };
       };
       # Written either way, so turning Muse off disables T3's instance.
@@ -54,7 +54,7 @@ in
         enabled = config.clb.museCode.enable;
         config = {
           enabled = config.clb.museCode.enable;
-          binaryPath = bin "muse";
+          binaryPath = bin "muse-hub";
         };
       };
     };

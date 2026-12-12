@@ -1,5 +1,5 @@
-# Antigravity CLI (agy), routed through the CLIProxyAPI hub
-# (cliproxyapi.nix) and wired to claude-mem. On for every workstation.
+# Antigravity CLI: stock agy, and agy-hub routed through the CLIProxyAPI
+# hub (cliproxyapi.nix). Both are wired to claude-mem. On for every workstation.
 {
   config,
   lib,
@@ -36,7 +36,7 @@ let
   mcpServer.command = "${claudeMem}/bin/claude-mem-mcp";
 
   # agy shows hub models by id (gemini-4-neon-xhigh) and takes no display
-  # names, so `agy acp` (T3 Code) runs through this filter, which swaps in
+  # names, so `agy-hub acp` (T3 Code) runs through this filter, which swaps in
   # effortModels.labels: grouped models in the `model` config option, and
   # each effort in `availableModels`. Only those names change; ids and
   # values stay, so model selection is unaffected. Other lines pass as is.
@@ -58,11 +58,26 @@ let
       else $line end
   '';
 
+  # agy through the hub. The acp filter applies to T3 Code.
+  agyHub = pkgs.writeShellScriptBin "agy" ''
+    ${hub.agyEnv}
+    if [ -n "''${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
+      export AGY_LLM_GATEWAY_URL=${lib.escapeShellArg cfg.hubUrl}
+    fi
+    export AGY_LLM_GATEWAY_MODELS=${lib.escapeShellArg (lib.concatStringsSep "," cfg.models)}
+    if [ "''${1:-}" = acp ]; then
+      exec > >(exec ${pkgs.jq}/bin/jq -R -r --unbuffered \
+        --argjson labels ${lib.escapeShellArg (builtins.toJSON effortModels.labels)} \
+        -f ${acpLabels})
+    fi
+    exec ${pkgs.antigravity-cli}/bin/agy "$@"
+  '';
+
   # T3 Code's built-in Antigravity provider runs agy with a private
   # GEMINI_HOME per instance: <state dir>/providers/antigravity/<hex
   # sha256 of the instance id>. At each start T3 links ~/.gemini's skills
   # and AGENTS.md/GEMINI.md into it, but not hooks.json or mcp_config.json.
-  agy = "${config.home.profileDirectory}/bin/agy";
+  agyHubBin = "${config.home.profileDirectory}/bin/agy-hub";
   t3Profile = "${config.home.homeDirectory}/.t3/userdata/providers/antigravity/${builtins.hashString "sha256" "antigravity"}";
   t3ProfileConfigs = [
     "hooks.json"
@@ -108,7 +123,7 @@ in
     enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Whether to enable the Antigravity CLI (agy) through the hub, with claude-mem.";
+      description = "Whether to enable the Antigravity CLI (agy, and agy-hub through the hub), with claude-mem.";
     };
     models = lib.mkOption {
       type = lib.types.listOf lib.types.str;
@@ -148,40 +163,24 @@ in
       }
     ];
 
+    # Stock agy, plus agy-hub through the hub. T3 Code only accepts a custom
+    # Antigravity binary whose name or real path ends in agy, so agy-hub is
+    # a link to a script named agy.
     home.packages = [
-      (pkgs.symlinkJoin {
-        name = "antigravity-cli-cliproxyapi";
-        paths = [ pkgs.antigravity-cli ];
-        postBuild = ''
-          rm $out/bin/agy
-          cat > $out/bin/agy <<'EOF'
-          #! ${pkgs.bash}/bin/bash
-          ${hub.agyEnv}
-          if [ -n "''${AGY_LLM_GATEWAY_API_KEY:-}" ]; then
-            export AGY_LLM_GATEWAY_URL=${lib.escapeShellArg cfg.hubUrl}
-          fi
-          export AGY_LLM_GATEWAY_MODELS=${lib.escapeShellArg (lib.concatStringsSep "," cfg.models)}
-          if [ "''${1:-}" = acp ]; then
-            exec > >(exec ${pkgs.jq}/bin/jq -R -r --unbuffered \
-              --argjson labels ${lib.escapeShellArg (builtins.toJSON effortModels.labels)} \
-              -f ${acpLabels})
-          fi
-          exec -a "$0" ${pkgs.antigravity-cli}/bin/agy "$@"
-          EOF
-          chmod +x $out/bin/agy
-        '';
-        inherit (pkgs.antigravity-cli) meta;
-      })
+      pkgs.antigravity-cli
+      (pkgs.runCommand "agy-hub" { } ''
+        mkdir -p $out/bin
+        ln -s ${agyHub}/bin/agy $out/bin/agy-hub
+      '')
     ];
 
-    # T3 Code's built-in Antigravity provider on the wrapper, for the hub
-    # env (T3 accepts a custom binary named agy).
+    # T3 Code's built-in Antigravity provider on agy-hub, for the hub env.
     clb.t3.providerInstances.antigravity = {
       driver = "antigravity";
       enabled = true;
       config = {
         enabled = true;
-        binaryPath = agy;
+        binaryPath = agyHubBin;
       };
     };
 

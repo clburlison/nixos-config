@@ -44,7 +44,7 @@ exist before the `task system` in `docs/ai-hub.md` step 7.
 | Item | Field | Boot | Used by |
 | --- | --- | --- | --- |
 | `git-agent` (SSH Key) | `private key`, `public key` | | agent-git, every host |
-| `CLIProxyAPI` (API Credential) | `cliproxyapi-api-key` | yes | Claude Code and Codex wrappers on every host; the hub and claude-mem worker on ai-hub |
+| `CLIProxyAPI` (API Credential) | `cliproxyapi-api-key` | yes | `*-hub` agent wrappers on every host; the hub and claude-mem worker on ai-hub |
 | `CLIProxyAPI` | `password` (the management key) | yes | hub panel, CPA Usage Keeper |
 | `OpenRouter` (API Credential) | `credential` | yes | hub's OpenRouter upstream |
 | `cpa-usage-keeper` (Password) | `password` | yes | Keeper dashboard login |

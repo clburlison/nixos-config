@@ -1,10 +1,7 @@
 # ai-hub
 
 Headless NixOS host for the AI subscription tooling: a bare-metal mini-PC,
-x86_64, wired Ethernet, reached over SSH. (Until
-[ai-hub-migration.md](ai-hub-migration.md) is done, ai-hub is still the
-Proxmox VM and the mini-PC is `ai-hub-next`; follow that guide, not
-steps 1 to 4 here.) It is the hub every other host uses: the Claude and Codex
+x86_64, wired Ethernet, reached over SSH. It is the hub every other host uses: the Claude and Codex
 logins (CLIProxyAPI), usage analytics, the shared memory server
 (claude-mem), the MCP gateway (Obot), and a T3 Code server. General
 development happens elsewhere. Defined by the `ai-hub` entry in the host

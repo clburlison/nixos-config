@@ -106,13 +106,6 @@
           platform = "nixos";
           user = "clburlison";
         };
-        # Temporary: the mini-PC replacing ai-hub, until the move is done
-        # (docs/ai-hub-migration.md). Then ai-hub takes its files.
-        ai-hub-next = {
-          system = "x86_64-linux";
-          platform = "nixos";
-          user = "clburlison";
-        };
         devbox = {
           system = "x86_64-linux";
           platform = "nixos";

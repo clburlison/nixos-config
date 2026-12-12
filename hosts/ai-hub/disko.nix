@@ -1,6 +1,6 @@
-# Disk layout for the mini-PC (ai-hub-next, then ai-hub): GPT, a 1 GiB
-# EFI system partition and an ext4 root on the rest. The installer
-# partitions and mounts from this file (docs/ai-hub-migration.md), and
+# Disk layout for ai-hub (mini-PC): GPT, a 1 GiB EFI system partition
+# and an ext4 root on the rest. The installer partitions and mounts from
+# this file (docs/ai-hub.md step 2), and
 # system.nix imports it so the same file defines fileSystems. Mounts use
 # partition labels (disk-main-ESP, disk-main-root), so `device` matters
 # only when formatting.

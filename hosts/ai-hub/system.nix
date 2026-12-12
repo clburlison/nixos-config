@@ -1,14 +1,19 @@
-# Host override file for ai-hub (system): Proxmox VM, x86_64,
-# headless, SSH-first. The services are in hub.nix.
+# Host override file for ai-hub (system): mini-PC, x86_64, headless,
+# SSH-first. The services are in hub.nix.
+{ inputs, ... }:
+
 {
   _class = "nixos";
 
   imports = [
     ./hub.nix
     ./hardware-configuration.nix
+    inputs.disko.nixosModules.disko
+    ./disko.nix
   ];
 
-  services.qemuGuest.enable = true;
+  # CPU microcode and NIC firmware.
+  hardware.enableRedistributableFirmware = true;
 
   # This node's tailnet address (stable per node; docs/ai-hub.md step 9).
   clb.aiHub.tailnetIp = "100.75.137.72";

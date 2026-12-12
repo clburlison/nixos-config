@@ -1,8 +1,6 @@
-# The ai-hub services and settings, shared by every machine that runs
-# them: hosts/ai-hub/system.nix (the current ai-hub) and, while it
-# replaces ai-hub, hosts/ai-hub-next/system.nix (docs/ai-hub-migration.md).
-# Machine-specific settings (hardware, disks, the tailnet address) stay in
-# each system.nix.
+# The ai-hub services and settings. Machine-specific settings (hardware,
+# disks, the tailnet address) stay in system.nix, so moving ai-hub to new
+# hardware (docs/ai-hub-migration.md) changes only that file.
 { config, lib, ... }:
 
 {

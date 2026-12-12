@@ -95,10 +95,6 @@ in
     ".gemini/GEMINI.md".source = mkLink "${dotfiles}/gemini/GEMINI.md";
     ".kube/switch-config.yaml".source = ../../dotfiles/kube/switch-config.yaml;
     ".kube/switch-state/switch-state.alias".source = ../../dotfiles/kube/switch-state/switch.alias;
-    ".t3/userdata/keybindings.json" = {
-      source = mkLink "${dotfiles}/t3code/keybindings.json";
-      force = true;
-    };
   };
 
   #---------------------------------------------------------------------

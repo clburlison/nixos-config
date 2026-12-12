@@ -77,5 +77,19 @@ in
         ${pkgs.coreutils}/bin/mv "$tmp" "$t3"
       fi
     '';
+
+    # keybindings.json was a Home Manager link; T3 now owns it. Replace the
+    # old link with a copy of its content so link cleanup leaves it alone.
+    home.activation.t3KeybindingsUnlink =
+      lib.hm.dag.entryBetween [ "linkGeneration" ] [ "writeBoundary" ]
+        ''
+          kb=${lib.escapeShellArg "${config.home.homeDirectory}/.t3/userdata/keybindings.json"}
+          if [ -L "$kb" ] && [ -e "$kb" ]; then
+            tmp="$(${pkgs.coreutils}/bin/mktemp "$kb.XXXXXX")"
+            ${pkgs.coreutils}/bin/cp -L "$kb" "$tmp"
+            ${pkgs.coreutils}/bin/chmod 644 "$tmp"
+            ${pkgs.coreutils}/bin/mv -f "$tmp" "$kb"
+          fi
+        '';
   };
 }

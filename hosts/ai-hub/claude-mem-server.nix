@@ -50,7 +50,12 @@ let
       };
       extra_hosts = [ "host.docker.internal:host-gateway" ];
     };
-    services.postgres.ports = [ "${tailnetIp}:5432:5432" ];
+    services.postgres = {
+      ports = [ "${tailnetIp}:5432:5432" ];
+      # PGDG dropped pg_textsearch 1.5, upstream's pin. A database made
+      # with 1.5.1 upgrades with `ALTER EXTENSION pg_textsearch UPDATE`.
+      build.args.PG_TEXTSEARCH_VERSION = "1.6.*";
+    };
   };
 
   stateDir = "/var/lib/claude-mem-server";

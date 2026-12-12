@@ -24,7 +24,9 @@ upstream installer during Home Manager activation.
    `http://127.0.0.1:37777`. Then verify that an ordinary session's observations
    are available in a later session; connectivity alone does not prove capture.
 
-Claude loads the Nix plugin through Home Manager's `--plugin-dir` wrapper.
+Only `claude-hub` loads the Nix plugin, and the Nix MCP servers, through
+`--plugin-dir` flags (`modules/common/programs/claude-mem.nix`). The stock
+`claude` is the unwrapped binary, with no Nix plugins.
 Codex's wrapper supplies inline hook and MCP `--config` overrides, leaving your
 existing `~/.codex/config.toml`, `hooks.json`, trust records, and login writable.
 Existing file-based hooks still run. The wrapper takes precedence for the seven

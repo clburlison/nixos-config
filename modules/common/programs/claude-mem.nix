@@ -138,10 +138,26 @@ let
       "$@"
   '';
 
-  # Claude Code in one wrapper: nixpkgs' wrapper (env, PATH) with Home
-  # Manager's --plugin-dir flags added to its exec line, instead of Home
-  # Manager's wrapper around it. Each step checks the scripts' shape, so a
-  # format change fails the build.
+  # The stock Claude Code binary, unwrapped. nixpkgs' wrapper env goes in
+  # home.sessionVariables instead, and the Nix plugins load only through
+  # claude-hub.
+  stockClaude =
+    let
+      base = config.programs.claude-code.package;
+    in
+    pkgs.runCommand "claude-code-stock" { inherit (base) meta; } ''
+      [ -x ${base}/bin/.claude-wrapped ] || {
+        echo "claude-code-stock: no ${base}/bin/.claude-wrapped" >&2
+        exit 1
+      }
+      mkdir -p $out/bin
+      ln -s ${base}/bin/.claude-wrapped $out/bin/claude
+    '';
+
+  # Claude Code for claude-hub (cliproxyapi.nix), in one wrapper: nixpkgs'
+  # wrapper (env, PATH) with Home Manager's --plugin-dir flags added to its
+  # exec line. Each step checks the scripts' shape, so a format change
+  # fails the build.
   claudeCode =
     let
       hm = config.programs.claude-code.finalPackage;
@@ -172,7 +188,7 @@ in
     type = lib.types.package;
     readOnly = true;
     internal = true;
-    description = "Claude Code with its plugins, in one wrapper (claude-hub builds on it).";
+    description = "Claude Code with its plugins and nixpkgs' env, in one wrapper, for claude-hub.";
   };
 
   options.clb.claudeMem.apiKeyFile = lib.mkOption {
@@ -190,8 +206,8 @@ in
     clb.claudeCode.package = claudeCode;
 
     home.packages = [
-      # Wins `bin/claude` over Home Manager's two-layer finalPackage.
-      (lib.hiPrio claudeCode)
+      # Wins `bin/claude` over Home Manager's plugin wrapper.
+      (lib.hiPrio stockClaude)
       claudeMem
       codex
       # codex through the CLIProxyAPI hub when its key is present
@@ -200,6 +216,12 @@ in
         ${config.clb.cliproxyapi.codexEnv}
         exec ${codex}/bin/codex "$@"
       '')
+    ]
+    # Claude Code's sandbox needs these on Linux; nixpkgs' wrapper added
+    # them to its PATH.
+    ++ lib.optionals pkgs.stdenv.isLinux [
+      pkgs.bubblewrap
+      pkgs.socat
     ];
 
     # Env overrides settings.json, but only reaches agents started from a login
@@ -207,6 +229,18 @@ in
     # (claudeMemServerSettings below).
     # Run local on purpose: hide the cmem.ai Pro trial welcome hint.
     home.sessionVariables = {
+      # nixpkgs' claude-code wrapper env, for the stock claude.
+      DISABLE_AUTOUPDATER = "1";
+      FORCE_AUTOUPDATE_PLUGINS = "1";
+      DISABLE_INSTALLATION_CHECKS = "1";
+      USE_BUILTIN_RIPGREP = "0";
+      CLAUDE_CODE_CERT_STORE = "system";
+    }
+    // lib.optionalAttrs isDarwin {
+      # Claude Code reads the keychain but not its roots; use Nix's certs.
+      NODE_EXTRA_CA_CERTS = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+    }
+    // {
       # Claude MIM owns persistent memory for Claude Code.
       CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
       CLAUDE_MEM_WELCOME_HINT_ENABLED = "false";

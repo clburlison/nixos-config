@@ -38,15 +38,15 @@
 
   clb.opAgents.secrets = {
     claude-mem-api-key = {
-      reference = "op://Agents/claude-mem-rw/credential";
+      reference = "op://Agents/km6jcvd4csynqybiycznsd4tly/credential";
       owner = config.clb.host.user;
     };
     cliproxyapi-api-key = {
-      reference = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
+      reference = "op://Agents/oznsh5skngt2wqoezgk6gprrwa/credential";
       owner = config.clb.host.user;
     };
     obot-api-key = {
-      reference = "op://Agents/MCP hub token devbox/credential";
+      reference = "op://Agents/rix6nb7vcyaog5agivxwgzgtxy/credential";
       owner = config.clb.host.user;
     };
   };

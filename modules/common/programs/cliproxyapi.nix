@@ -155,6 +155,11 @@ in
       default = "http://ai-hub.home.clb.ai:8317";
       description = "CLIProxyAPI base URL, without /v1.";
     };
+    apiKeyReference = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "Darwin only: 1Password reference to this host’s access key.";
+    };
     apiKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
@@ -192,6 +197,10 @@ in
 
   config = {
     assertions = [
+      {
+        assertion = !cfg.enable || !isDarwin || cfg.apiKeyReference != null;
+        message = "clb.cliproxyapi.apiKeyReference must be set on Darwin.";
+      }
       {
         assertion = !cfg.enable || isDarwin || cfg.apiKeyFile != null;
         message = "clb.cliproxyapi.apiKeyFile must be set on Linux.";
@@ -249,7 +258,7 @@ in
     '';
 
     clb.opAgents.secrets = lib.mkIf (cfg.enable && isDarwin) {
-      cliproxyapi-api-key.reference = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
+      cliproxyapi-api-key.reference = cfg.apiKeyReference;
     };
 
     # Stock pi, plus pi-hub with the hub key as CLIPROXYAPI_API_KEY for

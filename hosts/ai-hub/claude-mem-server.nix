@@ -91,24 +91,24 @@ in
     # settings and credential. docs/ai-hub.md step 13 shows how to
     # replace it.
     claude-mem-server-env = {
-      reference = "op://Agents/claude-mem-server-env/notesPlain";
+      reference = "op://Agents/7bv4etwqvit3a6fifed7e3to44/notesPlain";
       services = [ "claude-mem-server" ];
     };
     # The hub's client access key, as the worker's OpenRouter key. The last
     # env file, so it wins over any OPENROUTER_API_KEY above.
     claude-mem-server-cliproxy-env = {
-      template = "OPENROUTER_API_KEY={{ op://Agents/CLIProxyAPI/cliproxyapi-api-key }}";
+      template = "OPENROUTER_API_KEY={{ op://Agents/nqeqx4nfgr7hqagnxggmjwqq54/credential }}";
       services = [ "claude-mem-server" ];
     };
     # memories:read key that the viewer proxy adds to every request.
     claude-mem-viewer-env = {
-      template = "CLAUDE_MEM_VIEWER_KEY={{ op://Agents/claude-mem-viewer/credential }}";
+      template = "CLAUDE_MEM_VIEWER_KEY={{ op://Agents/fnwwiupzguyb6eitropscwsepi/credential }}";
       services = [ "caddy" ];
     };
     # Read/write key for the host user's claude-mem MCP server
     # (modules/common/programs/claude-mem.nix).
     claude-mem-api-key = {
-      reference = "op://Agents/claude-mem-rw/credential";
+      reference = "op://Agents/km6jcvd4csynqybiycznsd4tly/credential";
       owner = config.clb.host.user;
     };
   };

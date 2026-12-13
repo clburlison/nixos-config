@@ -212,7 +212,7 @@ After a reinstall, the host key changes: redo item 2 before `task system`.
 ## 8. agent-git
 
 Lets the host sign commits and reach GitHub without a forwarded agent. It
-reads `op://Agents/git-agent` with the token from step 7
+reads `op://Agents/tfkslxwej22me7d5z7ufjvwplm` with the token from step 7
 (`docs/agent-git.md`, "NixOS hosts").
 
 ```sh
@@ -284,20 +284,18 @@ Account logins live in `/var/lib/cliproxyapi` and are kept.
 
 ### Keys
 
-The client access key and management key are the `cliproxyapi-api-key` and
-`password` fields of `CLIProxyAPI` in the Agents vault. op-agents
-writes them to `/run/op-agents` (the access key is owned by the host user,
-for its own Claude Code and Codex):
+Each host has a distinct client access key in its own `CLIProxyAPI token <host>`
+item. ai-hub also uses its key for the claude-mem worker. Their UUIDs are in [op-agents.md](op-agents.md#agents-vault-items).
+The `password` field of `CLIProxyAPI` is the management key. The hub reads
+all four access keys through op-agents; its own is readable by the host user.
+The VM has hub access disabled.
 
-```sh
-cat /run/op-agents/cliproxyapi-api-key
-sudo cat /run/op-agents/cliproxyapi-management-key
-```
-
-To rotate, set new values in 1Password (e.g. `sk-` plus
-`openssl rand -hex 32` for the access key, `openssl rand -hex 32` for the
-management key), then `sudo systemctl start op-agents-refresh`, which
-restarts the hub. Macs pick the new access key up within the hour.
+Generate each access key independently (e.g. `sk-` plus `openssl rand -hex 32`).
+To roll out new host keys, apply the hub configuration first, then each client
+configuration and refresh op-agents. On Macs run `op-agents-load`; on NixOS
+run `sudo systemctl start op-agents-refresh`. To rotate a key, update its item
+and refresh the hub and that host promptly. Requests may fail between refreshes.
+The management key can be generated with `openssl rand -hex 32`.
 
 OpenRouter is also an upstream (`api-keys.openai-compatibility` in
 `cliproxyapi.nix`): clients call the listed aliases (`glm-5.3`,
@@ -353,7 +351,7 @@ curl -s http://ai-hub.mermaid-agama.ts.net:8317/v1/models \
 
 ### Clients
 
-On every host, `claude-hub`, `codex-hub`, `pi-hub`, and `agy-hub` route
+On each enabled host, `claude-hub`, `codex-hub`, `pi-hub`, and `agy-hub` route
 their agents through the hub (`modules/common/programs/cliproxyapi.nix`,
 `antigravity.nix`), in the usual `~/.claude`, `~/.codex`, `~/.pi`, and
 `~/.gemini`. The stock `claude`, `codex`, `pi`, and `agy` keep the
@@ -364,7 +362,7 @@ each run and set
 otherwise caches for 5 minutes, not the subscription's 1 hour), and a
 `cliproxyapi` model provider for Codex. `settings.json` and `config.toml`
 stay untouched. Without the key, a `*-hub` wrapper runs its stock command
-unchanged. T3 Code runs the `*-hub` wrappers: on every host, activation
+unchanged. T3 Code runs the `*-hub` wrappers: on each enabled host, activation
 merges its Claude and Codex (**Use existing CLI**) providers, and Muse
 Code's (disabled unless `clb.museCode.enable`), into
 `~/.t3/userdata/settings.json`, with each wrapper's absolute path
@@ -436,7 +434,7 @@ keeps working with Tailscale off or on another tailnet. It is a system
 daemon because macOS local network privacy blocks LAN connections from user
 processes whose app lacks the grant; launchd daemons are exempt. Log:
 `/var/log/hub-proxy.log`. Macs read
-op-agents' keychain cache of `op://Agents/CLIProxyAPI/cliproxyapi-api-key`
+op-agents' keychain cache of each Mac’s CLIProxyAPI key
 (`docs/op-agents.md`), which works while 1Password is locked. No per-Mac
 step beyond the op-agents token.
 
@@ -516,7 +514,7 @@ provider (`openrouter`, which takes any OpenAI-compatible base URL), the
 base URL (`http://host.docker.internal:8317/v1`, the Docker host gateway,
 since 127.0.0.1 in the container is the container) and the model
 (`gpt-6-luna`; list the hub's models with `GET /v1/models`). The key is the
-hub's client access key, filled in from `op://Agents/CLIProxyAPI` by
+ai-hub client access key, filled in from `op://Agents/nqeqx4nfgr7hqagnxggmjwqq54/credential` by
 op-agents.
 
 The Secure Note `claude-mem-server-env` in the Agents vault holds any other

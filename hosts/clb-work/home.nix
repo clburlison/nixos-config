@@ -10,10 +10,12 @@
   clb.cliproxyapi.url = "http://127.0.0.1:8317";
   home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://127.0.0.1:37877";
 
+  clb.cliproxyapi.apiKeyReference = "op://Agents/dm3ellb7bi2hiohwllegqknlei/credential";
+
   # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs
   # it grants.
   clb.obot = {
-    apiKeyReference = "op://Agents/MCP hub token clb-work/credential";
+    apiKeyReference = "op://Agents/njhf2me34yhh4ujfzzmcujoqf4/credential";
     vmcps = {
       personal = "vmcp1vqt8x";
       gl = "vmcp1rtvnp";

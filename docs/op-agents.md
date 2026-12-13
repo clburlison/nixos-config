@@ -11,7 +11,7 @@ of reach.
 
 - `modules/common/programs/op-agents.nix` (Home Manager, every host):
   - `op-agents`: `op` as the service account, e.g.
-    `op-agents read op://Agents/CLIProxyAPI/cliproxyapi-api-key`.
+    `op-agents read op://Agents/nqeqx4nfgr7hqagnxggmjwqq54/credential`.
   - `op-agents-check`: tests the token, and on Darwin each cached secret.
   - Darwin: the token is in the login keychain (service
     `op-agents-service-account`), which stays unlocked while the screen and
@@ -36,6 +36,8 @@ Consumers: agent-git (`docs/agent-git.md`), the CLIProxyAPI client key
 
 ## Agents vault items
 
+References use item UUIDs so item titles can change without breaking services.
+
 **Boot** marks the items ai-hub's system services read through
 `op-agents.service`. It fetches them all in one run and fails if any is
 missing, and every service that reads one requires it, so they must all
@@ -43,15 +45,18 @@ exist before the `task system` in `docs/ai-hub.md` step 7.
 
 | Item | Field | Boot | Used by |
 | --- | --- | --- | --- |
-| `git-agent` (SSH Key) | `private key`, `public key` | | agent-git, every host |
-| `CLIProxyAPI` (API Credential) | `cliproxyapi-api-key` | yes | `*-hub` agent wrappers on every host; the hub and claude-mem worker on ai-hub |
-| `CLIProxyAPI` | `password` (the management key) | yes | hub panel, CPA Usage Keeper |
-| `OpenRouter` (API Credential) | `credential` | yes | hub's OpenRouter upstream |
-| `cpa-usage-keeper` (Password) | `password` | yes | Keeper dashboard login |
-| `claude-mem-server-env` (Secure Note) | `notesPlain` | yes | claude-mem worker dotenv |
-| `claude-mem-viewer` (API Credential) | `credential` (`memories:read` key) | yes | claude-mem viewer proxy (Caddy) on ai-hub |
-| `MCP hub token <host>` (API Credential) | `credential` (Obot API key) | | Obot MCP servers in Claude Code on that host (`docs/ai-hub.md` step 15) |
-| `claude-mem-rw` (API Credential) | `credential` (`memories:read,memories:write` key) | yes | claude-mem hooks and MCP server on every host (`docs/claude-mem.md`) |
+| `git-agent` (`tfkslxwej22me7d5z7ufjvwplm`) (SSH Key) | `private key`, `public key` | | agent-git, every host |
+| `CLIProxyAPI token ai-hub` (`nqeqx4nfgr7hqagnxggmjwqq54`) (API Credential) | `credential` | yes | ai-hub wrappers and claude-mem worker |
+| `CLIProxyAPI token clb-mini` (`6ruvdg4nbbpaorev25sr24msi4`) | `credential` | yes | clb-mini wrappers and hub |
+| `CLIProxyAPI token clb-work` (`dm3ellb7bi2hiohwllegqknlei`) | `credential` | yes | clb-work wrappers and hub |
+| `CLIProxyAPI token devbox` (`oznsh5skngt2wqoezgk6gprrwa`) | `credential` | yes | devbox wrappers and hub |
+| `CLIProxyAPI` (`lkor5qdk4b5nx6yxsyv6dylnzu`) | `password` (the management key) | yes | hub panel, CPA Usage Keeper |
+| `OpenRouter` (`2mwj5f4tks4pars5j3icauba5i`) (API Credential) | `credential` | yes | hub's OpenRouter upstream |
+| `cpa-usage-keeper` (`mkukxfspopatibg2nopfssehie`) (Password) | `password` | yes | Keeper dashboard login |
+| `claude-mem-server-env` (`7bv4etwqvit3a6fifed7e3to44`) (Secure Note) | `notesPlain` | yes | claude-mem worker dotenv |
+| `claude-mem-viewer` (`fnwwiupzguyb6eitropscwsepi`) (API Credential) | `credential` (`memories:read` key) | yes | claude-mem viewer proxy (Caddy) on ai-hub |
+| `MCP hub token clb-work` (`njhf2me34yhh4ujfzzmcujoqf4`), `MCP hub token clb-mini` (`b2ojosjmlyjqdlytgmskyv5kyq`), `MCP hub token devbox` (`rix6nb7vcyaog5agivxwgzgtxy`) (API Credential) | `credential` (Obot API key) | | Obot MCP servers in Claude Code on that host (`docs/ai-hub.md` step 15) |
+| `claude-mem-rw` (`km6jcvd4csynqybiycznsd4tly`) (API Credential) | `credential` (`memories:read,memories:write` key) | yes | claude-mem hooks and MCP server on every host (`docs/claude-mem.md`) |
 
 To add one: create the item in `Agents`, then add it to
 `clb.opAgents.secrets` (system or Home Manager) and point the consumer at its

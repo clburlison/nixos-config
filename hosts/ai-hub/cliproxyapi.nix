@@ -33,16 +33,28 @@ in
     # Readable by the host user: Claude Code and Codex on this host use it
     # (modules/common/programs/cliproxyapi.nix).
     cliproxyapi-api-key = {
-      reference = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
+      reference = "op://Agents/nqeqx4nfgr7hqagnxggmjwqq54/credential";
       owner = config.clb.host.user;
       services = [ "cliproxyapi" ];
     };
+    cliproxyapi-clb-mini-key = {
+      reference = "op://Agents/6ruvdg4nbbpaorev25sr24msi4/credential";
+      services = [ "cliproxyapi" ];
+    };
+    cliproxyapi-clb-work-key = {
+      reference = "op://Agents/dm3ellb7bi2hiohwllegqknlei/credential";
+      services = [ "cliproxyapi" ];
+    };
+    cliproxyapi-devbox-key = {
+      reference = "op://Agents/oznsh5skngt2wqoezgk6gprrwa/credential";
+      services = [ "cliproxyapi" ];
+    };
     cliproxyapi-management-key = {
-      reference = "op://Agents/CLIProxyAPI/password";
+      reference = "op://Agents/lkor5qdk4b5nx6yxsyv6dylnzu/password";
       services = [ "cliproxyapi" ];
     };
     cliproxyapi-openrouter-key = {
-      reference = "op://Agents/OpenRouter/credential";
+      reference = "op://Agents/2mwj5f4tks4pars5j3icauba5i/credential";
       services = [ "cliproxyapi" ];
     };
   };
@@ -63,7 +75,12 @@ in
         allow-remote = true;
         secret-key._secret = config.clb.opAgents.secrets.cliproxyapi-management-key.path;
       };
-      access.api-keys = [ { _secret = config.clb.opAgents.secrets.cliproxyapi-api-key.path; } ];
+      access.api-keys = map (name: { _secret = config.clb.opAgents.secrets.${name}.path; }) [
+        "cliproxyapi-api-key"
+        "cliproxyapi-clb-mini-key"
+        "cliproxyapi-clb-work-key"
+        "cliproxyapi-devbox-key"
+      ];
       # OpenRouter as an upstream: clients use the aliases with the hub's
       # access key, and the hub sends the OpenRouter key. Only listed models
       # are exposed. pi uses them (modules/common/programs/cliproxyapi.nix);

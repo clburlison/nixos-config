@@ -100,7 +100,7 @@ in
               reference = lib.mkOption {
                 type = lib.types.nullOr lib.types.str;
                 default = null;
-                example = "op://Agents/CLIProxyAPI/cliproxyapi-api-key";
+                example = "op://Agents/nqeqx4nfgr7hqagnxggmjwqq54/credential";
                 description = "1Password secret reference. Set this or template.";
               };
               template = lib.mkOption {

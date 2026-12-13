@@ -15,7 +15,7 @@ let
   inherit (pkgs.stdenv) isDarwin isLinux;
   home = config.home.homeDirectory;
   vault = "Agents";
-  item = "git-agent";
+  item = "tfkslxwej22me7d5z7ufjvwplm"; # git-agent
   socket = "${home}/.ssh/agent-git.sock";
   publicKeyFile = "${home}/.ssh/agent-git.pub";
   logFile = "${home}/Library/Logs/agent-git.log";

@@ -14,7 +14,7 @@ How it works on each Mac:
    (`docs/op-agents.md`). The login keychain stays unlocked while the screen
    is locked.
 2. launchd runs a dedicated `ssh-agent` on `~/.ssh/agent-git.sock`.
-3. `agent-git-load` reads `op://Agents/git-agent/private key` with
+3. `agent-git-load` reads `op://Agents/tfkslxwej22me7d5z7ufjvwplm/private key` with
    the token, pipes it into that agent, and writes the public key to
    `~/.ssh/agent-git.pub`. The private key never touches disk. launchd reruns it
    every 5 minutes, which is a no-op once loaded.

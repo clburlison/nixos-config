@@ -17,8 +17,8 @@ in
   # The hub's management key and the dashboard login password.
   clb.opAgents.secrets.cpa-usage-keeper-env = {
     template = ''
-      CPA_MANAGEMENT_KEY={{ op://Agents/CLIProxyAPI/password }}
-      LOGIN_PASSWORD={{ op://Agents/cpa-usage-keeper/password }}
+      CPA_MANAGEMENT_KEY={{ op://Agents/lkor5qdk4b5nx6yxsyv6dylnzu/password }}
+      LOGIN_PASSWORD={{ op://Agents/mkukxfspopatibg2nopfssehie/password }}
     '';
     services = [ "cpa-usage-keeper" ];
   };

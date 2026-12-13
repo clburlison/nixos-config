@@ -65,7 +65,7 @@ in
     apiKeyReference = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "op://Agents/MCP hub token clb-work/credential";
+      example = "op://Agents/njhf2me34yhh4ujfzzmcujoqf4/credential";
       description = ''
         Darwin only: 1Password reference to this host's Obot API key, cached
         by op-agents. Set in the host override file. Unset, no servers.

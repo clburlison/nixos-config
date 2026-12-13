@@ -58,7 +58,7 @@ shows as `ENQUEUED | sessionDbId=...` in `~/.claude-mem/logs`.
 
 ### Per host: the API key
 
-The key is `op://Agents/claude-mem-rw/credential`
+The key is `op://Agents/km6jcvd4csynqybiycznsd4tly/credential`
 (`memories:read,memories:write`). Nix supplies it on every host from the
 Agents vault through `op-agents`, so set the op-agents token first
 (`docs/op-agents.md`); no hand edits to `settings.json`.

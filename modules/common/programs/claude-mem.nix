@@ -348,7 +348,7 @@ in
     );
 
     clb.opAgents.secrets = lib.mkIf isDarwin {
-      claude-mem-api-key.reference = "op://Agents/claude-mem-rw/credential";
+      claude-mem-api-key.reference = "op://Agents/km6jcvd4csynqybiycznsd4tly/credential";
     };
 
     programs.claude-code = {

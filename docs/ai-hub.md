@@ -510,7 +510,7 @@ sudo claude-mem-server-compose exec claude-mem-server \
 
 ### Generation
 
-The worker generates observations through the CLIProxyAPI hub (step 11),
+Four worker replicas generate observations through the CLIProxyAPI hub (step 11),
 with the OpenAI subscription logins there. `claude-mem-server.nix` sets the
 provider (`openrouter`, which takes any OpenAI-compatible base URL), the
 base URL (`http://host.docker.internal:8317/v1`, the Docker host gateway,

@@ -42,7 +42,7 @@ let
   # Upstream scales generation with worker replicas.
   override = (pkgs.formats.yaml { }).generate "claude-mem-server-override.yml" {
     services.claude-mem-worker = {
-      deploy.replicas = 10;
+      deploy.replicas = 4;
       environment = {
         CLAUDE_MEM_SERVER_PROVIDER = "openrouter";
         CLAUDE_MEM_OPENROUTER_BASE_URL = "http://host.docker.internal:8317/v1";

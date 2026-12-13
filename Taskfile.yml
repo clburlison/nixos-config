@@ -31,7 +31,12 @@ tasks:
     platforms: [darwin]
     cmds:
       - nix build --extra-experimental-features nix-command --extra-experimental-features flakes ".#darwinConfigurations.{{.NIXNAME}}.system"
-      - sudo ./result/sw/bin/darwin-rebuild switch --flake "$(pwd)#{{.NIXNAME}}"
+      - |
+        if [ -x /run/current-system/sw/bin/darwin-rebuild ]; then
+          sudo /run/current-system/sw/bin/darwin-rebuild switch --flake "$(pwd)#{{.NIXNAME}}"
+        else
+          sudo ./result/sw/bin/darwin-rebuild switch --flake "$(pwd)#{{.NIXNAME}}"
+        fi
 
   system-nixos:
     internal: true

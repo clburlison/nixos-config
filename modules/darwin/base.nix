@@ -9,6 +9,11 @@
   # Enable Touch ID for sudo
   security.pam.services.sudo_local.touchIdAuth = true;
 
+  # Allow `task system` to run darwin-rebuild switch without a password.
+  security.sudo.extraConfig = ''
+    ${config.clb.host.user} ALL=(root) NOPASSWD: /run/current-system/sw/bin/darwin-rebuild switch --flake /Users/${config.clb.host.user}/dev/me/nixos-config\#${config.clb.host.name}
+  '';
+
   # The user should already exist, but we need to set this up so Nix knows
   # what our home directory is (https://github.com/LnL7/nix-darwin/issues/423).
   system.primaryUser = config.clb.host.user;

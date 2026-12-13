@@ -13,14 +13,9 @@
           inherit system;
           config.allowUnfree = true;
         };
-        # Drop with the nixpkgs-master input once unstable has antigravity-cli >= 1.5.22.
-        master = import inputs.nixpkgs-master {
-          inherit system;
-          config.allowUnfree = true;
-        };
       in
       {
-        antigravity-cli = master.antigravity-cli;
+        antigravity-cli = unstable.antigravity-cli;
         bun = unstable.bun;
         claude-code = unstable.claude-code;
         claude-mem = final.callPackage ../packages/claude-mem.nix { };

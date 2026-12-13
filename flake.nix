@@ -11,10 +11,6 @@
     # We use the unstable nixpkgs repo for some packages.
     nixpkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
 
-    # nixpkgs master, only for antigravity-cli (>= 1.5.22). Drop this input
-    # once nixpkgs-unstable catches up.
-    nixpkgs-master.url = "github:nixos/nixpkgs/master";
-
     # https://github.com/nix-community/home-manager/branches/all?query=release
     home-manager.url = "github:nix-community/home-manager/release-26.05";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";

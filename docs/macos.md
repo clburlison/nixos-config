@@ -81,5 +81,3 @@ Change shell to `fish`
 
 - Open System Settings → Users & Groups → Right click on user and change shell or
 - `chsh -s /run/current-system/sw/bin/fish`
-
-Work email for repositories under a directory: [gitconfig.md](gitconfig.md).

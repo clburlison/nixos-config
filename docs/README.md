@@ -53,7 +53,6 @@ All in [ai-hub.md](ai-hub.md):
 | [op-agents token](op-agents.md#mac) | Store the token in the keychain; agent-git and the CLIProxyAPI client follow from it |
 | [agent-git](agent-git.md#4-apply-and-set-the-token) | `agent-git-check`, switch the clone to SSH |
 | [claude-mem](claude-mem.md#hosted-server) | Server key in settings and the MCP header; approve Codex hooks |
-| [Git overrides](gitconfig.md) (optional) | Work email under a directory |
 
 ## Guides
 
@@ -66,7 +65,6 @@ All in [ai-hub.md](ai-hub.md):
 | [op-agents.md](op-agents.md) | The one secret per host, the Agents vault items, rotating secrets |
 | [agent-git.md](agent-git.md) | Commit signing and GitHub SSH while 1Password is locked |
 | [claude-mem.md](claude-mem.md) | Shared agent memory on each host: plugin, server connection, updates |
-| [gitconfig.md](gitconfig.md) | Private Git overrides |
 | [research/](research/) | Background notes, not instructions |
 
 ## Day-to-day

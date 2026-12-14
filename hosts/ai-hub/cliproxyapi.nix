@@ -123,6 +123,11 @@ in
       oauth.model-alias = effortModels.aliases;
       oauth.excluded-models = effortModels.excluded;
       requests.payload = effortModels.payload;
+      upstream.claude = {
+        # Scope Claude quota cooldowns to the requested model so a Fable-only
+        # 429 cools just Fable instead of the whole credential.
+        model-level-cooling = true;
+      };
       routing = {
         # Spend the account whose weekly window resets first, so quota is
         # not lost at its reset (patch in packages/cliproxyapi.nix). Only

@@ -55,6 +55,19 @@ let
         *) rm -rf "$skill" ;;
       esac
     done
+    ${lib.optionalString hasKey ''
+      # Hosted server mode: file-context returns {} without doing any work,
+      # but its node->bun launch on every Read/Bash/Grep/Glob can stall past
+      # the 15s hook timeout under load ("didn't answer in time").
+      hooks="$out/hooks/hooks.json"
+      ${pkgs.jq}/bin/jq -e '[.hooks.PreToolUse[]?.hooks[]? | select((.args // []) | index("file-context"))] | length > 0' "$hooks" >/dev/null \
+        || { echo "claude-mem-plugin: no file-context PreToolUse hook in $hooks" >&2; exit 1; }
+      ${pkgs.jq}/bin/jq '
+        .hooks.PreToolUse |= map(.hooks |= map(select((.args // []) | index("file-context") | not)) | select(.hooks | length > 0))
+        | if (.hooks.PreToolUse | length) == 0 then del(.hooks.PreToolUse) else . end
+      ' "$hooks" > "$hooks.tmp"
+      mv "$hooks.tmp" "$hooks"
+    ''}
   '';
   memorySkills = [
     "mem-search"

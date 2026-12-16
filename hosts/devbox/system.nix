@@ -88,6 +88,45 @@
     zlib
   ];
 
+  # claude-code and codex come from nixpkgs-unstable, and their wrappers
+  # prepend unstable's alsa-lib to LD_LIBRARY_PATH. Every shell an agent
+  # starts inherits it; built against a newer glibc, it shadows the nix-ld
+  # libraries above and stops Playwright's browsers. Drop only that entry
+  # when a shell starts: the agent processes keep their own copy, and paths
+  # a dev shell adds later are untouched.
+  environment.etc.zshenv.text = ''
+    if [[ -n ''${LD_LIBRARY_PATH-} ]]; then
+      LD_LIBRARY_PATH=''${(j.:.)''${(@)''${(s.:.)LD_LIBRARY_PATH}:#*-alsa-lib-*/lib}}
+      if [[ -n $LD_LIBRARY_PATH ]]; then export LD_LIBRARY_PATH; else unset LD_LIBRARY_PATH; fi
+    fi
+  '';
+  environment.shellInit = ''
+    if [ -n "''${LD_LIBRARY_PATH-}" ]; then
+      __ldp=
+      __ifs=$IFS
+      IFS=:
+      for __dir in $LD_LIBRARY_PATH; do
+        case $__dir in
+          *-alsa-lib-*/lib) ;;
+          *) __ldp=''${__ldp:+$__ldp:}$__dir ;;
+        esac
+      done
+      IFS=$__ifs
+      if [ -n "$__ldp" ]; then LD_LIBRARY_PATH=$__ldp; export LD_LIBRARY_PATH; else unset LD_LIBRARY_PATH; fi
+      unset __ldp __ifs __dir
+    fi
+  '';
+  programs.fish.shellInit = ''
+    if set -q LD_LIBRARY_PATH
+      set -l kept (string split : -- $LD_LIBRARY_PATH | string match -v -r -- '-alsa-lib-[^/]*/lib$')
+      if test (count $kept) -gt 0
+        set -gx LD_LIBRARY_PATH (string join : -- $kept)
+      else
+        set -e LD_LIBRARY_PATH
+      end
+    end
+  '';
+
   # Requires /dev/net/tun passed into the LXC on Proxmox (e.g. `pct set <vmid> --dev0 /dev/net/tun`).
   services.tailscale = {
     enable = true;

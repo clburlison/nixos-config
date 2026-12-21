@@ -1,6 +1,7 @@
 # Claude Code's and Codex's MCP servers from the Obot gateway on ai-hub
 # (hosts/ai-hub/obot.nix, docs/ai-hub.md step 15): one server per vMCP in
-# clb.obot.vmcps, over Streamable HTTP on the tailnet. Each host has its own
+# clb.obot.vmcps, over Streamable HTTP on the tailnet, named as in
+# ai-hub-mcp.nix. Each host has its own
 # Obot API key in its own Agents vault item, so revoking one host's key in
 # Obot cuts off that host alone. The key stays out of Nix and the clients'
 # config files: both clients run the same headers helper, which reads it at
@@ -33,12 +34,18 @@ let
 
   # Codex's http_headers_helper takes the same JSON as Claude Code's.
   codexArgs = lib.concatLists (
-    lib.mapAttrsToList (name: id: [
-      "-c"
-      ''mcp_servers.${name}.url="${cfg.url}/mcp-connect/${id}"''
-      "-c"
-      ''mcp_servers.${name}.http_headers_helper="${headers}"''
-    ]) cfg.vmcps
+    lib.mapAttrsToList (
+      name: id:
+      let
+        key = config.clb.aiHub.mcpName name;
+      in
+      [
+        "-c"
+        ''mcp_servers.${key}.url="${cfg.url}/mcp-connect/${id}"''
+        "-c"
+        ''mcp_servers.${key}.http_headers_helper="${headers}"''
+      ]
+    ) cfg.vmcps
   );
 in
 {
@@ -103,7 +110,7 @@ in
       clb.opAgents.secrets.obot-api-key.reference = cfg.apiKeyReference;
     })
     (lib.mkIf enabled {
-      programs.claude-code.mcpServers = lib.mapAttrs (_: id: {
+      clb.aiHub.claudeMcpServers = lib.mapAttrs (_: id: {
         type = "http";
         url = "${cfg.url}/mcp-connect/${id}";
         headersHelper = "${headers}";

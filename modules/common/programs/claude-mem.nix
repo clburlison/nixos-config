@@ -368,13 +368,14 @@ in
       enable = true;
       plugins = [ claudeMemPlugin ];
       # Leave settings empty: existing mutable settings.json remains its owner.
-      # Search and memory tools from the hosted server.
-      mcpServers = lib.mkIf hasKey {
-        claude-mem = {
-          type = "http";
-          url = "${config.home.sessionVariables.CLAUDE_MEM_SERVER_URL}/v1/mcp";
-          headersHelper = "${mcpHeaders}";
-        };
+    };
+
+    # Search and memory tools from the hosted server (ai-hub-mcp.nix).
+    clb.aiHub.claudeMcpServers = lib.mkIf hasKey {
+      claude-mem = {
+        type = "http";
+        url = "${config.home.sessionVariables.CLAUDE_MEM_SERVER_URL}/v1/mcp";
+        headersHelper = "${mcpHeaders}";
       };
     };
 

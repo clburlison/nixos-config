@@ -19,6 +19,7 @@ in
     ./darwin.nix
     ./programs/zsh.nix
     ./programs/worktrunk.nix
+    ./programs/ai-hub-mcp.nix
     ./programs/claude-mem.nix
     ./programs/cliproxyapi.nix
     ./programs/obot.nix

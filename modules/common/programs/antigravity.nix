@@ -92,7 +92,11 @@ let
   obotEnabled =
     obot.vmcps != { }
     && (if pkgs.stdenv.isDarwin then obot.apiKeyReference != null else obot.apiKeyFile != null);
-  obotServers = lib.mapAttrs (_: id: { url = "${obot.url}/mcp-connect/${id}"; }) obot.vmcps;
+  # Named as in ai-hub-mcp.nix.
+  obotServers = lib.mapAttrs' (
+    name: id:
+    lib.nameValuePair (config.clb.aiHub.mcpName name) { url = "${obot.url}/mcp-connect/${id}"; }
+  ) obot.vmcps;
   readObotKey =
     if pkgs.stdenv.isDarwin then
       ''
@@ -222,7 +226,9 @@ in
         if OBOT_KEY="$(read_obot_key)" && [ -n "$OBOT_KEY" ]; then
           export OBOT_KEY
           merge_json ${lib.escapeShellArg "${gemini}/mcp_config.json"} 600 \
-            '.mcpServers += ($servers | map_values(.headers.Authorization = "Bearer " + $ENV.OBOT_KEY))' \
+            '.mcpServers |= (with_entries(select((.value.url // "") | startswith($prefix) | not))
+              + ($servers | map_values(.headers.Authorization = "Bearer " + $ENV.OBOT_KEY)))' \
+            --arg prefix ${lib.escapeShellArg "${obot.url}/mcp-connect/"} \
             --argjson servers ${lib.escapeShellArg (builtins.toJSON obotServers)}
         else
           warnEcho "antigravity: can't read the Obot API key; keeping the current vMCP entries (${config.clb.opAgents.tokenFix})"

@@ -15,7 +15,9 @@
         };
       in
       {
-        antigravity-cli = unstable.antigravity-cli;
+        antigravity-cli = final.callPackage ../packages/antigravity-cli.nix {
+          inherit (unstable) antigravity-cli;
+        };
         bun = unstable.bun;
         claude-code = unstable.claude-code;
         claude-mem = final.callPackage ../packages/claude-mem.nix { };

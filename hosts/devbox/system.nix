@@ -88,8 +88,8 @@
     zlib
   ];
 
-  # claude-code and codex come from nixpkgs-unstable, and their wrappers
-  # prepend unstable's alsa-lib to LD_LIBRARY_PATH. Every shell an agent
+  # claude-code and codex come from nixpkgs-master, and their wrappers
+  # prepend master's alsa-lib to LD_LIBRARY_PATH. Every shell an agent
   # starts inherits it; built against a newer glibc, it shadows the nix-ld
   # libraries above and stops Playwright's browsers. Drop only that entry
   # when a shell starts: the agent processes keep their own copy, and paths

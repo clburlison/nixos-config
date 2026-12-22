@@ -13,17 +13,21 @@
           inherit system;
           config.allowUnfree = true;
         };
+        master = import inputs.nixpkgs-master {
+          inherit system;
+          config.allowUnfree = true;
+        };
       in
       {
         antigravity-cli = final.callPackage ../packages/antigravity-cli.nix {
           inherit (unstable) antigravity-cli;
         };
         bun = unstable.bun;
-        claude-code = unstable.claude-code;
+        claude-code = master.claude-code;
         claude-mem = final.callPackage ../packages/claude-mem.nix { };
         cliproxyapi = final.callPackage ../packages/cliproxyapi.nix { inherit (unstable) cliproxyapi; };
         cpa-usage-keeper = final.callPackage ../packages/cpa-usage-keeper.nix { };
-        codex = unstable.codex;
+        codex = master.codex;
         gemini-cli = unstable.gemini-cli;
         lazygit = unstable.lazygit;
         nerd-fonts = unstable.nerd-fonts;

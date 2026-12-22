@@ -387,6 +387,22 @@
         "type": "github"
       }
     },
+    "nixpkgs-master": {
+      "locked": {
+        "lastModified": 1797953451,
+        "narHash": "sha256-GdHNhy0xUmkMYTChNk3jAeFN+KcWPt/xIh9XByo1SYQ=",
+        "owner": "nixos",
+        "repo": "nixpkgs",
+        "rev": "7470b00601cecdecd639be919d6cf65f66b47f71",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos",
+        "ref": "master",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "nixpkgs-regression": {
       "locked": {
         "lastModified": 1643052045,
@@ -493,6 +509,7 @@
         "matt-pocock-skills": "matt-pocock-skills",
         "nix-homebrew": "nix-homebrew",
         "nixpkgs": "nixpkgs_4",
+        "nixpkgs-master": "nixpkgs-master",
         "nixpkgs-unstable": "nixpkgs-unstable",
         "notion-skills": "notion-skills",
         "sops-nix": "sops-nix"

@@ -1,3 +1,5 @@
+Include /Users/clburlison/.config/colima/ssh_config
+
 Include ~/.ssh/hosts/*
 
 # GitHub uses the agent-git key (modules/common/programs/agent-git.nix) whenever it is

@@ -56,7 +56,6 @@ in
     pkgs.nerd-fonts.meslo-lg
     pkgs.nixfmt
     pkgs.nodejs_24
-    pkgs.ntn
     pkgs.ripgrep-all
     pkgs.rustc
     pkgs.rustup
@@ -87,9 +86,6 @@ in
     ".claude/keybindings.json".source = mkLink "${dotfiles}/claude/keybindings.json";
     ".claude/mods".source = mkLink "${dotfiles}/claude/mods";
     ".codex/AGENTS.md".source = mkLink "${dotfiles}/AGENTS.md";
-    ".config/fish/completions/ntn.fish".source = pkgs.runCommand "ntn-fish-completions" { } ''
-      ${pkgs.ntn}/bin/ntn completions fish > $out
-    '';
     ".config/ghostty/config".source = mkLink "${dotfiles}/config/ghostty/config";
     ".config/karabiner/karabiner.json".source = mkLink "${dotfiles}/config/karabiner/karabiner.json";
     ".config/lazygit".source = mkLink "${dotfiles}/config/lazygit";

@@ -33,7 +33,6 @@
         nerd-fonts = unstable.nerd-fonts;
         linear-cli = final.callPackage ../packages/linear-cli.nix { };
         muse-code = unstable.muse-code;
-        ntn = final.callPackage ../packages/ntn.nix { };
         openusage = unstable.openusage;
         pi-coding-agent = unstable.pi-coding-agent;
         t3 = final.callPackage ../packages/t3.nix { };

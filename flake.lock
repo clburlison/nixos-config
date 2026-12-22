@@ -479,22 +479,6 @@
         "type": "github"
       }
     },
-    "notion-skills": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1790115257,
-        "narHash": "sha256-nQOkVo6OYgPiXGHLlBqJcLXrqTSjVhVGoQELH6dHTkg=",
-        "owner": "makenotion",
-        "repo": "skills",
-        "rev": "10e976aa591995fd60c75ef13beba1a8aa827fcc",
-        "type": "github"
-      },
-      "original": {
-        "owner": "makenotion",
-        "repo": "skills",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
@@ -511,7 +495,6 @@
         "nixpkgs": "nixpkgs_4",
         "nixpkgs-master": "nixpkgs-master",
         "nixpkgs-unstable": "nixpkgs-unstable",
-        "notion-skills": "notion-skills",
         "sops-nix": "sops-nix"
       }
     },

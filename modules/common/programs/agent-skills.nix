@@ -60,10 +60,6 @@ in
       subdir = "skills/productivity";
       filter.nameRegex = mattPocockNameRegex;
     };
-    # sources.notion = {
-    #   input = "notion-skills";
-    #   subdir = "skills";
-    # };
     sources.linear-cli = {
       input = "linear-cli-skills";
       subdir = "skills";
@@ -80,7 +76,6 @@ in
       # Set individual Matt Pocock skills to true as needed.
       enable = enabledMattPocockSkills;
       enableAll = [
-        # "notion"
         "cloudflare-security-audit"
         "clb"
       ];

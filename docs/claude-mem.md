@@ -86,10 +86,8 @@ To rotate the key, see "API keys" in `docs/ai-hub.md`, then run
 ### Reaching the server
 
 Hosts on the home LAN use the LAN name `ai-hub.home.clb.ai`, so they
-need no Tailscale. clb-work roams: its local failover proxy
-(`hosts/clb-work/hub-proxy.nix`) tries the LAN name, then the tailnet name.
-Away from home it still needs Tailscale: upstream says not to expose the
-server to the internet.
+need no Tailscale. clb-work roams, so it uses the tailnet name and needs
+Tailscale up: upstream says not to expose the server to the internet.
 
 Existing SQLite memory is not migrated: the server has no import path.
 

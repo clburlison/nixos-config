@@ -385,7 +385,7 @@ The Antigravity CLI (`agy`, and `agy-hub`) is on for every workstation
 `agy-hub` sets agy's model gateway (`AGY_LLM_GATEWAY_*`) to the hub in OpenAI
 format, since Claude tool calls fail through the Gemini format. agy rejects
 a plain-http gateway unless it's on loopback, so `clb.antigravity.hubUrl`
-must be loopback (clb-work's proxy, ai-hub itself) or https. Other hosts
+must be loopback (ai-hub itself) or https. Other hosts
 default to the hub's tailnet HTTPS port, `https://ai-hub.mermaid-agama.ts.net:8443`
 (Tailscale Serve, `cliproxyapi-tailscale-serve.service`), so they need
 Tailscale up. `clb.antigravity.models` lists the models agy
@@ -426,14 +426,9 @@ such names aren't listed in `/v1/models`.
 
 ai-hub uses `http://127.0.0.1:8317` and reads the op-agents file
 directly (`hosts/ai-hub/home.nix`). Macs on the home LAN use
-`http://ai-hub.home.clb.ai:8317`. clb-work roams, so it uses
-`http://127.0.0.1:8317`, a local failover proxy
-(`hosts/clb-work/hub-proxy.nix`): a Caddy launchd daemon that sends each
-request to the LAN name when it answers, else the tailnet name, so the hub
-keeps working with Tailscale off or on another tailnet. It is a system
-daemon because macOS local network privacy blocks LAN connections from user
-processes whose app lacks the grant; launchd daemons are exempt. Log:
-`/var/log/hub-proxy.log`. Macs read
+`http://ai-hub.home.clb.ai:8317`. clb-work roams, so it uses the hub's
+tailnet HTTPS port, `https://ai-hub.mermaid-agama.ts.net:8443`, and needs
+Tailscale up. Macs read
 op-agents' keychain cache of each Mac’s CLIProxyAPI key
 (`docs/op-agents.md`), which works while 1Password is locked. No per-Mac
 step beyond the op-agents token.
@@ -488,8 +483,7 @@ system service, pinned to a release tag. Compose builds the images locally,
 so the first `task system` start takes several minutes. The server listens
 on port 37877 on all interfaces. Each host's hooks and MCP server connect to
 it (`docs/claude-mem.md`, "Hosted server") at `ai-hub.home.clb.ai:37877`;
-clb-work goes through its failover proxy at `http://127.0.0.1:37877`
-(step 11).
+clb-work uses the tailnet name, `http://ai-hub.mermaid-agama.ts.net:37877`.
 
 Postgres credentials are generated once into
 `/var/lib/claude-mem-server/postgres.env`. Postgres only reads them when it

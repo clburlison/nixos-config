@@ -2,8 +2,6 @@
 {
   _class = "darwin";
 
-  imports = [ ./hub-proxy.nix ];
-
   # Standalone Tailscale (tailscale-app cask) updates itself with Sparkle.
   # The Homebrew cask is auto_updates, so `brew bundle --no-upgrade` leaves
   # updates to the app.

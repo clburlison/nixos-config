@@ -5,10 +5,10 @@
   # Standalone Tailscale app; clb-mini runs the nix-darwin daemon instead.
   clb.homebrew.casks = [ "tailscale-app" ];
 
-  # The local failover proxy to ai-hub (hub-proxy.nix): LAN when home,
-  # else the tailnet.
-  clb.cliproxyapi.url = "http://127.0.0.1:8317";
-  home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://127.0.0.1:37877";
+  # clb-work roams, so it reaches ai-hub by its tailnet name: the hub's
+  # Tailscale Serve HTTPS port, and claude-mem's port directly.
+  clb.cliproxyapi.url = "https://ai-hub.mermaid-agama.ts.net:8443";
+  home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://ai-hub.mermaid-agama.ts.net:37877";
 
   clb.cliproxyapi.apiKeyReference = "op://Agents/dm3ellb7bi2hiohwllegqknlei/credential";
 

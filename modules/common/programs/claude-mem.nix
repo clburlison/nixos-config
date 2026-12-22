@@ -280,7 +280,7 @@ in
       # it, the worker falls back to local SQLite.
       CLAUDE_MEM_RUNTIME = "server";
       # The LAN name: hosts are on the home LAN. ai-hub overrides this
-      # with loopback and clb-work with its failover proxy (hosts/*/home.nix).
+      # with loopback and clb-work with its tailnet name (hosts/*/home.nix).
       CLAUDE_MEM_SERVER_URL = lib.mkDefault "http://ai-hub.home.clb.ai:37877";
       CLAUDE_MEM_SERVER_PROJECT_ID = "3bee384a-652b-4947-bd36-027c429b4589";
     };

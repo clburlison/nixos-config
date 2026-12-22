@@ -12,17 +12,15 @@ upstream installer during Home Manager activation.
 1. Make new files known to Git before using the repository's normal flake-based
    `task switch`. Review/apply the configuration yourself; no activation is
    performed by the package tests.
-2. Restart your terminals/agents. Run `claude-mem restart` after this upgrade:
-   an already-running SQLite-only worker keeps its old environment until restarted, even at the same version.
-3. Claude Code must already be signed in. Memory compression for **both
-   agents** uses the pinned, unwrapped Claude CLI and consumes your Claude plan.
-   If necessary, run `claude auth login` yourself. No credentials enter Nix.
+2. Restart your terminals/agents.
+3. The hosted server generates observations, so hooks use no Claude plan and
+   need no local login. Each host needs its server key ("Hosted server").
 4. In Codex, use `/hooks` to review and trust the added hook definitions. A Nix
    generation changing their commands can require fresh approval. No approval
    state is generated or bypassed.
-5. Check `claude-mem status` and the local viewer at
-   `http://127.0.0.1:37777`. Then verify that an ordinary session's observations
-   are available in a later session; connectivity alone does not prove capture.
+5. Check the server viewer ("Reaching the server"), then verify that an
+   ordinary session's observations are available in a later session;
+   connectivity alone does not prove capture.
 
 Only `claude-hub` loads the Nix plugin, and the Nix MCP servers, through
 `--plugin-dir` flags (`modules/common/programs/claude-mem.nix`). The stock
@@ -30,7 +28,7 @@ Only `claude-hub` loads the Nix plugin, and the Nix MCP servers, through
 Only `codex-hub` supplies inline hook and MCP `--config` overrides, leaving
 your existing `~/.codex/config.toml`, `hooks.json`, trust records, and login
 writable; the stock `codex` is the unwrapped binary. Existing file-based hooks
-still run. `codex-hub` takes precedence for the seven
+still run. `codex-hub` takes precedence for the nine
 inline hook event keys it supplies; don't separately configure those same
 claude-mem hooks or install its native Codex plugin.
 
@@ -47,14 +45,24 @@ Claude receives upstream plugin skills; Codex additionally receives
 Hooks on every host send to the hosted server on ai-hub
 (`docs/ai-hub.md` step 13): `home.sessionVariables` set
 `CLAUDE_MEM_RUNTIME=server`, the server URL (tailnet name), and the project
-ID. The server stores memory in Postgres and generates observations itself,
-so the local SQLite worker below is only the fallback.
+ID. The server stores memory in Postgres and generates observations itself.
+There is no local fallback: the package wrappers force `CLAUDE_MEM_RUNTIME=server`
+and `CLAUDE_MEM_WORKER_AUTOSTART=false`, so nothing is written to local SQLite.
+Events sent while the server is unreachable, or without a key, are dropped, not
+queued (`[server-fallback]` in `~/.claude-mem/logs`).
+
+Search by meaning runs on the server with pgvector
+(`CLAUDE_MEM_SERVER_VECTOR_SEARCH=true` in `claude-mem-server.nix`). Upstream's
+`CLAUDE_MEM_SEARCH_BY_MEANING` only affects a local worker, so it is not set.
+
+Recognized secrets are redacted (`CLAUDE_MEM_REDACT_ENABLED=true`) by the hooks
+before they send and again by the server before it stores. Rows stored before
+this was enabled are unchanged.
 
 Session variables only reach agents started from a login shell. Agents
-launched by a launchd/systemd service (e.g. T3 Code) and the worker they spawn
-fall back to `~/.claude-mem/settings.json`, so activation also merges those
-three keys there and stops a running worker when they change. Local routing
-shows as `ENQUEUED | sessionDbId=...` in `~/.claude-mem/logs`.
+launched by a launchd/systemd service (e.g. T3 Code) fall back to
+`~/.claude-mem/settings.json`, so activation also merges those three keys there
+and stops a leftover local worker when they change.
 
 ### Per host: the API key
 
@@ -69,7 +77,7 @@ Agents vault through `op-agents`, so set the op-agents token first
    empty). Darwin reads op-agents' keychain cache, or 1Password directly on
    a first activation; ai-hub reads `/run/op-agents/claude-mem-api-key`.
    If the key can't be read, activation warns and keeps the current one. A
-   host without a key keeps the local SQLite worker.
+   host without a key captures nothing.
 
 2. MCP server, for search and memory tools in Claude Code: Nix manages it
    (`programs.claude-code.mcpServers.claude-mem` in
@@ -93,46 +101,30 @@ Existing SQLite memory is not migrated: the server has no import path.
 
 The memory viewer for the server is
 <http://ai-hub.mermaid-agama.ts.net:37878> (tailnet only; `docs/ai-hub.md`,
-"Viewer"). The local viewer on `127.0.0.1:37777` shows only the local
-worker.
+"Viewer").
 
 ## Runtime policy and limitations
 
-- One lazily started worker is shared by the two agents, not two services.
-  The packaged worker-script override prevents mutable marketplace caches from
-  superseding the Nix runtime. No launchd/systemd service is added.
-- State remains writable in `~/.claude-mem` (or `CLAUDE_MEM_DATA_DIR`), including
-  SQLite/WAL, settings, logs, and process markers. Use one consistent directory
-  and worker port for all clients.
-- **Local vector search is enabled:** SQLite remains the authoritative memory
-  store; Chroma indexes embeddings in `~/.claude-mem/chroma`. The bridge
-  (`chroma-mcp` 0.2.6), Chroma 1.5.9, Python 3.13 dependency closure, and
-  `all-MiniLM-L6-v2` ONNX/tokenizer assets are Nix-owned. The worker launches the
-  packaged bridge directly, not `uvx`; no Python packages or models are fetched
-  on first use. Nix also supplies the CA bundle used by the macOS certificate
-  helper instead of provisioning certifi through uvx. Embeddings run locally
-  without an API key.
-- The bridge exposes the default local ONNX embedder, not upstream's optional
-  hosted/image embedding providers. A missing packaged model is an error, not a
-  reason to download to a user cache. Chroma telemetry is disabled.
+- No local worker runs. The packaged worker-script override prevents mutable
+  marketplace caches from superseding the Nix runtime.
+- `~/.claude-mem` (or `CLAUDE_MEM_DATA_DIR`) stays writable for settings, logs,
+  and markers. A `claude-mem.db`, `chroma/`, or `backups/` there is left over
+  from the old local worker and is unused.
+- Asserted patches keep that worker's stale health and login warnings out of
+  SessionStart.
 - All 25 supported smart-file grammar libraries are compiled at build time.
   A narrow, asserted patch directs MCP lookup to their store directory instead
   of compiling inside your home. The Nix Tree-sitter CLI (currently 0.26.11)
   replaces the npm package's downloaded 0.26.9 executable; grammar libraries and
   queries use the same Nix CLI. The npm native Node bindings are unused.
-- The wrappers bind Node/Bun/tool paths, `CLAUDE_MEM_PROVIDER=claude`, and the raw
-  Claude executable. Telemetry defaults off (`CLAUDE_MEM_TELEMETRY=false`,
+- The wrappers bind Node/Bun/tool paths and the server-only policy. Telemetry defaults off (`CLAUDE_MEM_TELEMETRY=false`,
   overridable in the inherited environment). Settings otherwise remain writable.
 - Do not run `npx claude-mem install/update/repair` or install a second marketplace
   copy alongside this configuration. Updates are through Nix. The exposed
   `claude-mem` is the **hook launcher**, not npm's installer CLI;
-  `claude-mem --version` prints launcher protocol **3**, not package semver.
-- Back up the data directory before upgrades. Database migrations are not
-  reversed by rolling back the Nix generation.
-- `CLAUDE_MEM_BACKUP_ENABLED=true` makes the worker snapshot SQLite to
-  `~/.claude-mem/backups` (every 24h, keep 7; tune with
-  `CLAUDE_MEM_BACKUP_INTERVAL_HOURS` / `CLAUDE_MEM_BACKUP_RETAIN_COUNT`).
-  Chroma is a rebuildable index and is not included.
+  `claude-mem --version` prints launcher protocol **8**, not package semver.
+- Back up the server's Postgres before upgrades (`docs/ai-hub.md`,
+  "Upgrading").
 
 ## Package verification (no system activation)
 
@@ -143,19 +135,11 @@ python3 packages/claude-mem/runtime-smoke.py "$package"
 
 `path:.` includes new, untracked implementation files during development. The
 package build checks hook metadata, TOML overlays, grammar linking, and launcher
-protocol. The smoke test uses an isolated
-HOME/port, preserves sample Codex files, starts/stops only its own worker, and
-checks MCP, SQLite save/recall, semantic recall with no keyword overlap, smart
-parsing, and rejection of a newer mutable cache. The Chroma package check denies
-Python socket connections while computing real 384-dimensional embeddings,
-testing semantic ranking, and reopening a persistent collection. These tests
-make no external model/login calls and do not replace real host capture and
-provider-authentication tests.
-
-Verified on `aarch64-darwin`; the package and standalone Home Manager module
-also evaluate for `x86_64-linux`, but have not been built/run there. The existing
-WSL host cannot currently evaluate because this checkout lacks `nixos.nix`;
-that unrelated host issue is not changed here.
+protocol. The smoke test uses an isolated HOME and a stub server, preserves
+sample Codex files, and checks that hooks send to the server with secrets
+redacted, that no local worker or database appears (even with a missing key or
+unreachable server), MCP, smart parsing, and rejection of a newer mutable cache.
+It makes no external model/login calls and does not replace a real capture test.
 
 ## Updating
 
@@ -173,20 +157,10 @@ lock with lifecycle scripts disabled, computes the archive and `npmDepsHash`
 hashes using the locked nixpkgs tooling, and formats the package. Files are only
 replaced after validation succeeds; concurrent edits are not overwritten.
 
-This deliberately refuses releases whose bundle patches, dependency policies,
-or Chroma pins need manual adaptation. Review upstream migration notes and
-adapter changes, then update `prepare.py`/checks and Python packaging as needed.
-The updater does not build or activate a system, change the flake lock, or update
-Chroma/model pins automatically. Run the individual package build and runtime
+This deliberately refuses releases whose bundle patches or dependency policies
+need manual adaptation. Review upstream migration notes and adapter changes,
+then update `prepare.py`/checks as needed. The updater does not build or activate
+a system, change the flake lock, or update the server pin in
+`hosts/ai-hub/claude-mem-server.nix`; keep the two versions the same. Run the individual package build and runtime
 smoke test above before applying. This reuses published bundles, not a claim of
 reproducing those bundles from Git.
-
-The Python/model package is `packages/claude-mem/chroma.nix`. Its dependency
-closure follows the main nixpkgs lock, including its protobuf, so cached
-binaries are reused (upstream's `protobuf<7` cap is intentionally not enforced;
-the Chroma self-test covers it) and MCP SDK 1.6.0 is pinned as required by the
-bridge. Version assertions enforce Chroma 1.5.9, ONNX Runtime >=1.20, and
-Pydantic <2.14. Recheck those constraints, the model archive hash, and semantic
-tests when updating nixpkgs.
-Do not downgrade an existing Chroma store to an older engine: its schema/data
-compatibility is separate from Nix package rollback.

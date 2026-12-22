@@ -10,7 +10,7 @@
 }:
 
 let
-  version = "17.1.1";
+  version = "17.18.1";
   # The image's unlocked npm install runs tree-sitter generation. With
   # SQL grammar 0.3.13 that exhausted ai-hub's memory during the build.
   src = pkgs.applyPatches {
@@ -19,7 +19,7 @@ let
       owner = "thedotmack";
       repo = "claude-mem";
       tag = "v${version}";
-      hash = "sha256-rq2DOT2bhideprNX56BZ1NrXA9XxsmJ7LAH7Ra11zH8=";
+      hash = "sha256-aAe0qU/RWE+s65YkQu8vTP4jOtZMeZ5/LB8GJAVPh+E=";
     };
     postPatch = ''
       substituteInPlace plugin/package.json \
@@ -32,6 +32,14 @@ let
   # sends no API key, so on 37877 every data call gets 401.
   viewerPort = 37878;
 
+  # For both the server and the worker. Search by meaning uses pgvector here
+  # (upstream's CLAUDE_MEM_SEARCH_BY_MEANING is for the local SQLite worker).
+  # Redaction replaces recognized secrets before events reach Postgres.
+  sharedEnvironment = {
+    CLAUDE_MEM_SERVER_VECTOR_SEARCH = "true";
+    CLAUDE_MEM_REDACT_ENABLED = "true";
+  };
+
   # The worker generates through the CLIProxyAPI hub on this host
   # (cliproxyapi.nix), with the OpenAI subscription logins there. The
   # `openrouter` provider takes any OpenAI-compatible base URL. Inside the
@@ -41,21 +49,17 @@ let
   # so agentic workflows with many subagents outran fewer workers.
   # Upstream scales generation with worker replicas.
   override = (pkgs.formats.yaml { }).generate "claude-mem-server-override.yml" {
+    services.claude-mem-server.environment = sharedEnvironment;
     services.claude-mem-worker = {
       deploy.replicas = 4;
-      environment = {
+      environment = sharedEnvironment // {
         CLAUDE_MEM_SERVER_PROVIDER = "openrouter";
         CLAUDE_MEM_OPENROUTER_BASE_URL = "http://host.docker.internal:8317/v1";
         CLAUDE_MEM_SERVER_MODEL = "gpt-6-luna";
       };
       extra_hosts = [ "host.docker.internal:host-gateway" ];
     };
-    services.postgres = {
-      ports = [ "${tailnetIp}:5432:5432" ];
-      # PGDG dropped pg_textsearch 1.5, upstream's pin. A database made
-      # with 1.5.1 upgrades with `ALTER EXTENSION pg_textsearch UPDATE`.
-      build.args.PG_TEXTSEARCH_VERSION = "1.6.*";
-    };
+    services.postgres.ports = [ "${tailnetIp}:5432:5432" ];
   };
 
   stateDir = "/var/lib/claude-mem-server";

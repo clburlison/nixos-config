@@ -1,7 +1,5 @@
 {
   lib,
-  callPackage,
-  cacert,
   buildNpmPackage,
   fetchurl,
   nodejs_24,
@@ -18,21 +16,18 @@
   bash,
 }:
 
-let
-  chroma = callPackage ./claude-mem/chroma.nix { };
-in
 buildNpmPackage (finalAttrs: {
   pname = "claude-mem";
-  version = "17.1.1";
+  version = "17.18.1";
 
   # Reuse published bundles rather than building from source. Root + plugin
   # runtime dependencies are locked together.
   src = fetchurl {
     url = "https://registry.npmjs.org/claude-mem/-/claude-mem-${finalAttrs.version}.tgz";
-    hash = "sha256-v5EOlgSWRBHLYBr+ZWG3GAjSPo60KjVpQ1iIcjulhIc=";
+    hash = "sha256-XNOW0zchggxOhINgz1kfEhxUtkgMuc6lf7PC0oPEiV0=";
   };
   nodejs = nodejs_24;
-  npmDepsHash = "sha256-LWcb1ldBOBVFnFr1DDjuBQ2dSL0c3xrMcHDEw7D5fr8=";
+  npmDepsHash = "sha256-g1aB/Oxbu9GiYRQZr2qaWsLNvl9/f6k/mYecXNibpeg=";
   postPatch = ''
     cp ${./claude-mem/package.json} package.json
     cp ${./claude-mem/package-lock.json} package-lock.json
@@ -55,8 +50,7 @@ buildNpmPackage (finalAttrs: {
 
     root=$out/share/claude-mem
     plugin=$root/plugin
-    mkdir -p "$root" "$out/bin" "$out/libexec"
-    ln -s ${lib.getExe chroma} "$out/libexec/chroma-mcp"
+    mkdir -p "$root" "$out/bin"
     cp -R plugin dist package.json node_modules "$root/"
     rm -rf "$root/dist/opencode-plugin"
     ln -s ../node_modules "$plugin/node_modules"
@@ -64,8 +58,7 @@ buildNpmPackage (finalAttrs: {
     ln -sf ${lib.getExe tree-sitter} "$root/node_modules/tree-sitter-cli/tree-sitter"
 
     ${python3}/bin/python ${./claude-mem/prepare.py} \
-      "$out" ${lib.getExe codex} ${lib.getExe bash} "$out/libexec/chroma-mcp" \
-      ${cacert}/etc/ssl/certs/ca-bundle.crt
+      "$out" ${lib.getExe codex} ${lib.getExe bash}
 
     for entry in claude-mem claude-mem-mcp claude-mem-codex-hook; do
       case "$entry" in
@@ -78,9 +71,9 @@ buildNpmPackage (finalAttrs: {
         --set CLAUDE_PLUGIN_ROOT "$plugin" \
         --set PLUGIN_ROOT "$plugin" \
         --set CLAUDE_MEM_WORKER_SCRIPT_PATH "$plugin/scripts/worker-service.cjs" \
-        --set CLAUDE_MEM_CHROMA_ENABLED true \
-        --set CLAUDE_MEM_CHROMA_MODE local \
-        --set CLAUDE_MEM_CHROMA_EMBEDDING_FUNCTION default \
+        --set CLAUDE_MEM_RUNTIME server \
+        --set CLAUDE_MEM_WORKER_AUTOSTART false \
+        --set CLAUDE_MEM_REDACT_ENABLED true \
         --set-default CLAUDE_MEM_TELEMETRY false \
         --set CLAUDE_MEM_PROVIDER claude \
         --set CLAUDE_CODE_PATH ${lib.getExe claude-code} \
@@ -107,18 +100,17 @@ buildNpmPackage (finalAttrs: {
     runHook preInstallCheck
     export HOME="$TMPDIR/claude-mem-check"
     mkdir -p "$HOME"
-    test "$("$out/bin/claude-mem" --version)" = 4
+    test "$("$out/bin/claude-mem" --version)" = 8
     ${python3}/bin/python ${./claude-mem/check.py} "$out"
     runHook postInstallCheck
   '';
 
   passthru = {
-    inherit chroma;
     pluginRoot = "${finalAttrs.finalPackage}/share/claude-mem/plugin";
   };
 
   meta = {
-    description = "Shared coding-agent memory with Nix-owned hooks and local vector search";
+    description = "Shared coding-agent memory client for the hosted server, with Nix-owned hooks";
     homepage = "https://github.com/thedotmack/claude-mem";
     license = lib.licenses.asl20;
     mainProgram = "claude-mem";

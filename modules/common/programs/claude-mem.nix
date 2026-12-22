@@ -55,19 +55,17 @@ let
         *) rm -rf "$skill" ;;
       esac
     done
-    ${lib.optionalString hasKey ''
-      # Hosted server mode: file-context returns {} without doing any work,
-      # but its node->bun launch on every Read/Bash/Grep/Glob can stall past
-      # the 15s hook timeout under load ("didn't answer in time").
-      hooks="$out/hooks/hooks.json"
-      ${pkgs.jq}/bin/jq -e '[.hooks.PreToolUse[]?.hooks[]? | select((.args // []) | index("file-context"))] | length > 0' "$hooks" >/dev/null \
-        || { echo "claude-mem-plugin: no file-context PreToolUse hook in $hooks" >&2; exit 1; }
-      ${pkgs.jq}/bin/jq '
-        .hooks.PreToolUse |= map(.hooks |= map(select((.args // []) | index("file-context") | not)) | select(.hooks | length > 0))
-        | if (.hooks.PreToolUse | length) == 0 then del(.hooks.PreToolUse) else . end
-      ' "$hooks" > "$hooks.tmp"
-      mv "$hooks.tmp" "$hooks"
-    ''}
+    # Hosted server mode: file-context returns {} without doing any work,
+    # but its node->bun launch on every Read/Bash/Grep/Glob can stall past
+    # the 15s hook timeout under load ("didn't answer in time").
+    hooks="$out/hooks/hooks.json"
+    ${pkgs.jq}/bin/jq -e '[.hooks.PreToolUse[]?.hooks[]? | select((.args // []) | index("file-context"))] | length > 0' "$hooks" >/dev/null \
+      || { echo "claude-mem-plugin: no file-context PreToolUse hook in $hooks" >&2; exit 1; }
+    ${pkgs.jq}/bin/jq '
+      .hooks.PreToolUse |= map(.hooks |= map(select((.args // []) | index("file-context") | not)) | select(.hooks | length > 0))
+      | if (.hooks.PreToolUse | length) == 0 then del(.hooks.PreToolUse) else . end
+    ' "$hooks" > "$hooks.tmp"
+    mv "$hooks.tmp" "$hooks"
   '';
   memorySkills = [
     "mem-search"
@@ -113,10 +111,13 @@ let
       CLAUDE_MEM_SERVER_BETA_URL = env.CLAUDE_MEM_SERVER_URL;
       CLAUDE_MEM_SERVER_BETA_PROJECT_ID = env.CLAUDE_MEM_SERVER_PROJECT_ID;
       CLAUDE_MEM_SERVER_BETA_API_KEY = "";
-      # Never lazy-spawn a local worker when hosted server mode is configured;
-      # transient server blips otherwise start a local worker that fails local
-      # Claude OAuth checks and writes stale outage markers.
+      # Memory lives only on the hosted server: never start a local SQLite
+      # worker, even when the server is down or the key is missing. The package
+      # wrappers set this and the runtime too.
       CLAUDE_MEM_WORKER_AUTOSTART = "false";
+      # Work state (to-do lists) lives only in a local worker, so its MCP tools
+      # fail in server mode. Drop them and the instructions to use them.
+      CLAUDE_MEM_WORK_STATE_ENABLED = "false";
     };
 
   # For activation, which may run before op-agents-load fills the keychain
@@ -272,12 +273,10 @@ in
       CLAUDE_MEM_CONTEXT_SHOW_TERMINAL_OUTPUT = "false";
       # Key projects by git remote slug so worktrees share the parent project.
       CLAUDE_MEM_PROJECT_NAME_SOURCE = "git-remote";
-      # Worker snapshots the SQLite store to ~/.claude-mem/backups (daily, keep 7).
-      CLAUDE_MEM_BACKUP_ENABLED = "true";
       # Hooks send to the hosted server on ai-hub (docs/ai-hub.md
       # step 13). The API key is a secret, so activation writes it into
       # settings.json from op-agents (claudeMemServerSettings below). Without
-      # it, the worker falls back to local SQLite.
+      # it, nothing is captured.
       CLAUDE_MEM_RUNTIME = "server";
       # The LAN name: hosts are on the home LAN. ai-hub overrides this
       # with loopback and clb-work with its tailnet name (hosts/*/home.nix).

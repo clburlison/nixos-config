@@ -25,17 +25,17 @@ assert len(hooks['SessionStart']) == 2
 mcp = json.loads((plugin / '.mcp.json').read_text())['mcpServers']['claude-mem']
 assert mcp['command'] == str(root / 'bin/claude-mem-mcp')
 codex = json.loads((plugin / 'hooks/codex-hooks.json').read_text())['hooks']
-assert len(codex) == 7
+assert len(codex) == 9
 assert codex['PostToolUse'][0]['hooks'][0]['timeout'] == 5
 assert 'CLAUDE_MEM_CODEX_HOOK' in (root / 'bin/claude-mem-codex-hook').read_text()
 assert (plugin / 'node_modules/zod/package.json').is_file()
 assert (plugin / 'node_modules/better-auth/package.json').is_file()
-worker = (plugin / 'scripts/worker-service.cjs').read_text()
-assert 'static buildLauncherPrefix(e){return[]}' in worker
-assert 'if(e!=="win32")return"uvx"' not in worker
-assert worker.count(str(root / 'libexec/chroma-mcp')) == 2
-assert 'uvx --with certifi' not in worker
-assert (root / 'libexec/chroma-mcp').is_file()
+# wrapProgram moves the Codex hook's first wrapper aside.
+for name in ('claude-mem', 'claude-mem-mcp', '.claude-mem-codex-hook-wrapped'):
+    wrapper = (root / 'bin' / name).read_text()
+    for setting in ("CLAUDE_MEM_RUNTIME='server'", "CLAUDE_MEM_WORKER_AUTOSTART='false'",
+                    "CLAUDE_MEM_REDACT_ENABLED='true'"):
+        assert setting in wrapper, (name, setting)
 
 # Round-trip the actual CLI override arguments through a TOML parser. JSON
 # objects are not TOML inline tables; a malformed overlay would disable hooks.
@@ -56,7 +56,7 @@ for language in json.loads((lib_dir / 'languages.json').read_text()):
 
 subprocess.run(['node', '--check', str(plugin / 'scripts/mcp-server.cjs')], check=True)
 hook_service = (plugin / 'scripts/hook-service.cjs').read_text()
-assert 'includeHealthWarning:!1' in hook_service
-assert '.runtime==="worker"&&(' in hook_service
+assert '{return"";return e?.includeHealthWarning' in hook_service
+assert '{return;try{let e=' in hook_service
 subprocess.run(['node', '--check', str(plugin / 'scripts/hook-service.cjs')], check=True)
 print('claude-mem package contracts and grammar libraries passed')

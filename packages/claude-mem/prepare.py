@@ -11,10 +11,8 @@ import sys
 root = Path(sys.argv[1])
 codex = sys.argv[2]
 shell = sys.argv[3]
-chroma = sys.argv[4]
-ca_bundle = sys.argv[5]
-validate_only = sys.argv[6:] == ['--validate-only']
-if sys.argv[6:] and not validate_only:
+validate_only = sys.argv[4:] == ['--validate-only']
+if sys.argv[4:] and not validate_only:
     raise ValueError('Unknown prepare.py arguments')
 plugin = root / 'share/claude-mem/plugin'
 
@@ -50,7 +48,7 @@ codex_path = plugin / 'hooks/codex-hooks.json'
 codex_hooks = json.loads(codex_path.read_text())['hooks']
 expected_events = {
     'SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Stop', 'PostCompact',
-    'SubagentStart',
+    'SubagentStart', 'SubagentStop', 'SessionEnd',
 }
 assert set(codex_hooks) == expected_events
 for groups in codex_hooks.values():
@@ -123,59 +121,17 @@ text, count = re.subn(rf'\(0,{ident}\.join\)\({ident}\(\),"tree-sitter-libs"\)',
 assert count == 1, 'Recheck the grammar lookup patch for this release'
 mcp.write_text(text)
 
-# Keep Chroma's lifecycle, compatibility guard, prewarm, and MCP arguments, but
-# launch our pinned Python bridge directly. No uvx resolution/provisioning is
-# involved. The two command resolvers are manager spawn and dependency preflight.
-worker = plugin / 'scripts/worker-service.cjs'
-text = worker.read_text()
-prefix = (
-    rf'static buildLauncherPrefix\(({ident}),({ident})\){{let ({ident})={ident}\.flatMap\(({ident})=>\["--with",\4\]\);'
-    rf'return\["--python",\1,\.\.\.\3,\.\.\.\2\?\["--exclude-newer",\2\]:\[\],'
-    rf'"--from",`chroma-mcp==\$\{{{ident}\}}`,"chroma-mcp"\]}}'
-)
-text, count = re.subn(prefix, 'static buildLauncherPrefix(e){return[]}', text)
-assert count == 1, 'Recheck the Chroma launcher-prefix patch'
-resolver = 'if(e!=="win32")return"uvx"'
-assert text.count(resolver) == 2, 'Recheck the Chroma executable resolvers'
-text = text.replace(resolver, 'if(e!=="win32")return' + json.dumps(chroma))
-# Darwin's enterprise-certificate helper otherwise provisions certifi through
-# uvx even for a local Chroma client. Keep its system-keychain merge behavior,
-# but supply Nix's CA bundle without executing Python/package managers.
-certificate_probe = (
-    rf'\(0,{ident}\.execSync\)\(\'uvx --with certifi python -c "import certifi; print\(certifi\.where\(\)\)"\','
-    r'\{encoding:"utf8",stdio:\["pipe","pipe","pipe"\],timeout:1e4\}\)\.trim\(\)'
-)
-text, count = re.subn(certificate_probe, lambda _: json.dumps(ca_bundle), text)
-assert count == 1, 'Recheck the Chroma certificate lookup patch'
-worker.write_text(text)
-
-# Server runtime never uses a local worker or local Claude OAuth login, so
-# SessionStart must not inject stale local observer-health.json or
-# oauth-stale.marker outage warnings when runtime=server.
+# Memory lives only on the hosted server, so local observer/sync health and
+# Claude OAuth state left over from a local worker must not reach SessionStart.
+# Both functions are found by the string constants they contain.
 hook_service = plugin / 'scripts/hook-service.cjs'
 text = hook_service.read_text()
-server_ctx = (
-    rf'function ({ident})\(e,t,n\)\{{return e\.rows\?({ident})\(e\.rows,t,n,e\.scope\):'
-    rf'\{{text:({ident})\(t,n\),stats:null\}}\}}'
-)
 text, count = re.subn(
-    server_ctx,
-    r'function \1(e,t,n){return e.rows?\2(e.rows,{...t,includeHealthWarning:!1},n,e.scope):{text:"",stats:null}}',
-    text,
-)
-assert count == 1, 'Recheck the server context health-warning patch'
-rt_match = re.findall(rf'({ident})={ident}\(\),{ident}=null;if\(\1\.runtime==="worker"\)', text)
-assert len(rt_match) == 1, 'Recheck the SessionStart runtime variable lookup'
-rt_var = rt_match[0]
-oauth_check = (
-    rf'({ident})=(\({ident}\.CLAUDE_MEM_PROVIDER\|\|"claude"\)==="claude"\|\|'
-    rf'{ident}\.includes\("claude"\)\|\|{ident}==="claude"\|\|{ident}===""\|\|'
-    rf'{ident}==="primary"&&!!{ident}\.CLAUDE_MEM_PRO_FALLBACK_AT)\?({ident})\(\):null;'
-)
+    rf'(function {ident}\(e,t=!1\)\{{)(return e\?\.includeHealthWarning===!1\?"":{ident}\(t\)\}})',
+    r'\1return"";\2', text)
+assert count == 1, 'Recheck the health-warning patch'
 text, count = re.subn(
-    oauth_check,
-    rf'\1={rt_var}.runtime==="worker"&&(\2)?\3():null;',
-    text,
-)
-assert count == 1, 'Recheck the SessionStart oauth-stale.marker server-runtime patch'
+    rf'(function {ident}\(\)\{{)(try\{{let e=\(0,{ident}\.join\)\({ident}\.dataDir\(\),"oauth-stale\.marker"\);)',
+    r'\1return;\2', text)
+assert count == 1, 'Recheck the oauth-stale.marker patch'
 hook_service.write_text(text)

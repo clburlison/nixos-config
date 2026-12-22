@@ -80,18 +80,6 @@ def validate_release(source, staging):
     for name in required:
         if not (source / name).is_file():
             raise ValueError(f'Release is missing {name}')
-    # Storage-engine/bridge changes need an explicit Python/model packaging
-    # update, not just new JavaScript hashes. Keep these tied to chroma.nix.
-    worker = (source / required[0]).read_text()
-    bridge_version = re.search(r'pname = "claude-mem-chroma";\s+version = "([^"]+)";',
-                               (HERE / 'chroma.nix').read_text())[1]
-    variable = re.search(r'`chroma-mcp==\$\{([A-Za-z_$][\w$]*)\}`', worker)
-    if not variable or not re.search(r'\b' + re.escape(variable[1]) +
-                                     r'="' + re.escape(bridge_version) + r'"', worker):
-        raise ValueError('Chroma bridge pin changed; review chroma.nix before updating')
-    for constraint in ('chromadb==1.5.9', 'onnxruntime>=1.20', 'pydantic<2.14'):
-        if json.dumps(constraint) not in worker:
-            raise ValueError(f'Chroma constraint changed: {constraint}; review manually')
     out = staging / 'validated'
     destination = out / 'share/claude-mem'
     destination.parent.mkdir(parents=True)
@@ -100,8 +88,7 @@ def validate_release(source, staging):
     # Run our actual adaptation assertions, but skip compilation/dependency
     # installation. Only our Python code executes; all writes are in staging.
     subprocess.run([sys.executable, str(HERE / 'prepare.py'), str(out),
-                    '/nix/validation/codex', '/bin/sh', '/nix/validation/chroma-mcp',
-                    '/nix/validation/ca-bundle.crt', '--validate-only'], check=True)
+                    '/nix/validation/codex', '/bin/sh', '--validate-only'], check=True)
 
 
 def replace_one(text, pattern, replacement):

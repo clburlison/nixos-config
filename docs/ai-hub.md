@@ -569,8 +569,8 @@ only on `tailscale0`, and requests from outside `100.64.0.0/10` and
 `fd7a:115c:a1e0::/48` get 403.
 
 The viewer is read-only (the key has no write scope). New rows show on
-reload; the server sends no live updates. My Work is not on the server
-runtime; it runs in each host's local worker.
+reload; the server pushes only processing status. My Work needs a local
+worker, so it is unavailable.
 
 To rotate the key, create a new `memories:read` key, replace the
 `credential` in `claude-mem-viewer`, then revoke the old one. op-agents

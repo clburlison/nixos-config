@@ -11,19 +11,19 @@ let
   sources = {
     aarch64-darwin = {
       target = "aarch64-apple-darwin";
-      hash = "sha256-heuE55VUSld63Be5b4sAdxvOyU840mRC/X1WHNgjNvI=";
+      hash = "sha256-cy28qPfYiAReyVlbThLM6u/hPdNk0hrvSwbe9TCkHF4=";
     };
     x86_64-darwin = {
       target = "x86_64-apple-darwin";
-      hash = "sha256-cjwy4ERFOBjwtTnC3Y2iCoFaloNEJJkFjhBppxH3Jqs=";
+      hash = "sha256-KjbHdl1Sa+xqCZIr76kM5R5A/zcm5jHxSY+bsCpYLkk=";
     };
     aarch64-linux = {
       target = "aarch64-unknown-linux-gnu";
-      hash = "sha256-9lgBhfOgfFWMZN5EUG165WwTYVx9ITnlzSL/OwOCL80=";
+      hash = "sha256-4yjIw1o80PHXhDo9AYimiRMwuxyuL3CaodAMFv6e2Do=";
     };
     x86_64-linux = {
       target = "x86_64-unknown-linux-gnu";
-      hash = "sha256-UGSmOn5qi1iTpVDhOMCnujc6rWXUJd3msrZrUKbBAok=";
+      hash = "sha256-XihH3p3fnM8WUHGornsLE+Nmvbw3uhH3awBk9BYNmcQ=";
     };
   };
   source =
@@ -32,7 +32,7 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "linear-cli";
-  version = "3.0.0";
+  version = "4.3.0";
 
   src = fetchurl {
     url = "https://github.com/schpet/linear-cli/releases/download/v${finalAttrs.version}/linear-${source.target}.tar.xz";

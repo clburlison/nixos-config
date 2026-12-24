@@ -113,6 +113,9 @@ let
           OBOT_SERVER_LOCAL_AUTH_INITIAL_OWNER_EMAIL = ownerEmail;
           OBOT_SERVER_ENCRYPTION_PROVIDER = "custom";
           OBOT_SERVER_ENCRYPTION_CONFIG_FILE = "/config/encryption.yaml";
+          # Providers can't fetch Obot's client metadata document over the
+          # tailnet (Linear answers "CIMD fetch failed"), so register instead.
+          OBOT_SERVER_FORCE_DYNAMIC_CLIENT = "true";
           OBOT_SERVER_DISABLE_UPDATE_CHECK = "true";
           OBOT_SERVER_PRODUCT_ANALYTICS_MODE = "off";
           OBOT_SERVER_LLM_GATEWAY_MODEL_DATA_URL = "off";

@@ -22,7 +22,8 @@ of reach.
   - NixOS: reads the token from `/run/secrets/op-agents-token`.
 - `modules/nixos/op-agents.nix` (system, every NixOS host):
   - sops-nix decrypts the token from the host's `secrets.yaml` to
-    `/run/secrets/op-agents-token`. It is the only sops secret.
+    `/run/secrets/op-agents-token`. It is the only sops secret, unless the
+    host also uses [op-homelab](#op-homelab).
   - `clb.opAgents.secrets` lists secrets that `op-agents.service` writes to
     `/run/op-agents/<name>` (tmpfs) at boot. Each takes a `reference`, or a
     `template` with `{{ op://... }}` references for env files (`op inject`).
@@ -33,6 +34,22 @@ of reach.
 Consumers: agent-git (`docs/agent-git.md`), the CLIProxyAPI client key
 (`modules/common/programs/cliproxyapi.nix`), and ai-hub's services
 (`docs/ai-hub.md`).
+
+## op-homelab
+
+`modules/nixos/op-homelab.nix` does the same for homelab service hosts, with
+a separate service account that reads only the `Homelab` vault, so those hosts
+never hold the `agents` token. Both modules come from
+`modules/nixos/mk-op-vault.nix`. No host uses it yet.
+
+- `clb.opHomelab.secrets` takes the same options as `clb.opAgents.secrets`.
+  `op-homelab.service` writes them to `/run/op-homelab/<name>`, and
+  `op-homelab-refresh.timer` refetches hourly.
+- It is off until a host lists a secret. Then the host's `secrets.yaml` must
+  hold `op-homelab-token`, which only root can read.
+- Workstation hosts also enable op-agents. Use `profile = "server"` for a
+  host that should hold only the Homelab token.
+- There is no Home Manager side: no `op-homelab` command or Darwin cache.
 
 ## Agents vault items
 

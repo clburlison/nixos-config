@@ -16,6 +16,7 @@ in
     inputs.determinate.nixosModules.default
     inputs.sops-nix.nixosModules.sops
     ./op-agents.nix
+    ./op-homelab.nix
   ];
 
   networking.hostName = config.clb.host.name;

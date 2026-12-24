@@ -4,14 +4,16 @@
   inputs = {
     # Pin our primary nixpkgs repository. This is the main nixpkgs repository
     # we'll use for our configurations. Be very careful changing this because
-    # it'll impact your entire system. Using "unstable" is an option
-    # https://github.com/NixOS/nixpkgs/branches/all?query=nixos-
-    nixpkgs.url = "github:nixos/nixpkgs/nixos-26.05";
+    # it'll impact your entire system. Using "unstable" is an option.
+    # Channel tarballs are smaller than GitHub's and avoid its rate limits.
+    # https://channels.nixos.org
+    nixpkgs.url = "https://channels.nixos.org/nixos-26.05/nixexprs.tar.zst";
 
     # We use the unstable nixpkgs repo for some packages.
-    nixpkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    nixpkgs-unstable.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
 
     # Coding agents that release faster than the unstable channel advances.
+    # master is a branch, not a channel, so it has no channel tarball.
     nixpkgs-master.url = "github:nixos/nixpkgs/master";
 
     # https://github.com/nix-community/home-manager/branches/all?query=release

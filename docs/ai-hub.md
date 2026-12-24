@@ -606,7 +606,7 @@ over SSH like `clb-skills`).
 
 ## 15. Obot MCP gateway
 
-`obot.nix` runs [Obot](https://docs.obot.ai) `v0.28.2`, an MCP gateway. It
+`obot.nix` runs [Obot](https://docs.obot.ai), an MCP gateway. It
 does each provider's OAuth once (Gmail, Sheets/Drive, Outlook, Slack, Zoom,
 Linear), stores the grants encrypted, refreshes them, and serves the tools
 to every Mac through vMCPs (virtual MCP servers). It replaces the
@@ -789,15 +789,14 @@ browser that does a login must be on the tailnet.
 
 ### Per-host API keys
 
-One agent authorization scope per Mac (Obot > **Identity & Access >
-Agents**), named after the host and limited to the vMCPs above, with an
-API key (`ok1-...`). Save each key in the Agents vault as an API Credential
-named `MCP hub token <host>` (e.g. `MCP hub token clb-work`), key in
-`credential`. Each host's override file points `clb.obot.apiKeyReference`
+One API key (`ok1-...`) per Mac (Obot > **Identity & Access > API
+Keys**), named after the host and limited to the vMCPs above. Save each in
+the Agents vault as an API Credential named `MCP hub token <host>` (e.g.
+`MCP hub token clb-work`), key in `credential`. Each host's override file points `clb.obot.apiKeyReference`
 at its own item; op-agents caches it in the keychain (`docs/op-agents.md`).
 Any host's op-agents token can read every item, so a compromised host
 exposes all the keys; rotate them all then. To cut off one Mac, revoke its
-scope in Obot; the others keep working.
+key in Obot; the others keep working.
 
 `modules/common/programs/obot.nix` adds every vMCP to Claude Code
 (`programs.claude-code.mcpServers`, loaded by `claude-hub`) and Codex
@@ -859,8 +858,8 @@ reboots included, until you remove it:
    `Secure` session cookie on plain HTTP), in a private window, and sign
    in as the owner. The backup also restores old browser sessions and the
    old password:
-   - Under **Identity & Access > Agents**, delete every scope revoked
-     after the backup was taken (or every scope, and issue new keys).
+   - Under **Identity & Access > API Keys**, delete every key revoked
+     after the backup was taken (or every key, and issue new ones).
    - If the backup predates a password change, or the restored password
      may be known to someone else: **Identity & Access > Users**, reset
      the owner's password to a new one. That also signs out every other
@@ -879,9 +878,6 @@ reboots included, until you remove it:
    starts the sidecar and runs the checks.
 
 ### Upgrade
-
-Obot is 0.x and moves fast (v0.15 rebuilt the gateway; v0.28 moves to
-vMCPs), so upgrade on purpose:
 
 1. Read the release notes between the pinned and the new version. A new
    embedded Postgres major refuses to start until migrated (Obot's

@@ -8,7 +8,7 @@
 
 - **Apply Config**: `task switch` (`task system` with sudo, then `task home` for standalone Home Manager)
 - **Verify/Test**: `task test` (`task test-system` runs `darwin-rebuild check` or `nixos-rebuild test`; `task test-home` runs `home-manager build`)
-- **Agent Verification**: Do not run full system builds or apply/test commands such as `task switch` or `task test`; they can be slow and require interactive `sudo` authentication. Incremental Nix builds for individual packages and hash generation are allowed. Run `nixfmt` for modified Nix files.
+- **Agent Verification**: Run full system builds and apply/test tasks (`task switch`, `task test`, and their `system`/`home` parts) only when the user explicitly requests them, including through a delegated rollout; they are slow and `switch` changes the live host. `task system` sudo is passwordless from `~/dev/me/nixos-config`; `task test-system` on a Mac still prompts for a password. Otherwise verify with incremental Nix builds of individual packages and hash generation. Run `nixfmt` for modified Nix files.
 - **Linting**:
   - Lua: `stylua` (config in `dotfiles/config/nvim/.stylua.toml`)
   - Nix: Standard `nixfmt` (2 spaces indent)

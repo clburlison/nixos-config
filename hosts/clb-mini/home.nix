@@ -2,6 +2,9 @@
 {
   _class = "homeManager";
 
+  # Deploys to homelab server hosts (docs/op-agents.md).
+  imports = [ ../../modules/common/programs/agent-homelab.nix ];
+
   clb.cliproxyapi.apiKeyReference = "op://Agents/6ruvdg4nbbpaorev25sr24msi4/credential";
 
   # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs

@@ -68,7 +68,8 @@ pct template 1002
    ```
 
    Add per-host overrides in `hosts/gitea/system.nix` and/or
-   `hosts/gitea/home.nix` as needed, then commit and push.
+   `hosts/gitea/home.nix` as needed, and the host to
+   `dotfiles/ssh/hosts/homelab`, then commit and push.
 
 2. Clone `template-nixos` in Proxmox and set the CT hostname to the short
    Host table name (`gitea`, with DNS domain `home.clb.ai`). `proxmox-lxc.nix`
@@ -83,7 +84,7 @@ pct template 1002
    pct start <vmid>
    ```
 
-4. SSH in with your key from `lib/ssh-keys.nix`, clone this repo, and apply
+4. SSH in with a key from `lib/ssh-keys.nix` or `lib/homelab-ssh-keys.nix`, clone this repo, and apply
    both system and Home Manager configs (server profile does not reference
    private flake inputs, so plain HTTPS clone works without agent forwarding):
 

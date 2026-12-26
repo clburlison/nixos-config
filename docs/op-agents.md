@@ -51,6 +51,27 @@ never hold the `agents` token. Both modules come from
   host that should hold only the Homelab token.
 - There is no Home Manager side: no `op-homelab` command or Darwin cache.
 
+### Homelab SSH key
+
+Server hosts accept a second key, `lib/homelab-ssh-keys.nix`, next to the
+personal one. `modules/common/programs/agent-homelab.nix` keeps its private
+half in its own ssh-agent (`~/.ssh/agent-homelab.sock`), the same way as
+agent-git, so agents can deploy while 1Password is locked. Only clb-mini and
+clb-work import it, in their `home.nix`. `dotfiles/ssh/hosts/homelab` lists the
+hosts that use the key; add each new server there.
+
+The key logs in as a user with passwordless sudo. So anything that can read
+`Agents` is root on every server host and can read its Homelab token too.
+
+- **Test**: `SSH_AUTH_SOCK=~/.ssh/agent-homelab.sock ssh-add -l`
+- **Logs**: `~/Library/Logs/agent-homelab.log` on Darwin;
+  `journalctl --user -u agent-homelab-load` on NixOS.
+- **Rotate**: replace the item, update its ID in `agent-homelab.nix` and the
+  public key in `lib/homelab-ssh-keys.nix`, and apply to the server hosts
+  first. Then apply on both Macs, run
+  `SSH_AUTH_SOCK=~/.ssh/agent-homelab.sock ssh-add -D`, and
+  `agent-homelab-load`.
+
 ## Agents vault items
 
 References use item UUIDs so item titles can change without breaking services.
@@ -63,6 +84,7 @@ exist before the `task system` in `docs/ai-hub.md` step 7.
 | Item | Field | Boot | Used by |
 | --- | --- | --- | --- |
 | `git-agent` (`tfkslxwej22me7d5z7ufjvwplm`) (SSH Key) | `private key`, `public key` | | agent-git, every host |
+| `homelab automation` (`qc65c4gbffahnx5a2xnmr55ec4`) (SSH Key) | `private key`, `public key` | | SSH to server hosts, clb-mini and clb-work |
 | `CLIProxyAPI token ai-hub` (`nqeqx4nfgr7hqagnxggmjwqq54`) (API Credential) | `credential` | yes | ai-hub wrappers and claude-mem worker |
 | `CLIProxyAPI token clb-mini` (`6ruvdg4nbbpaorev25sr24msi4`) | `credential` | yes | clb-mini wrappers and hub |
 | `CLIProxyAPI token clb-work` (`dm3ellb7bi2hiohwllegqknlei`) | `credential` | yes | clb-work wrappers and hub |

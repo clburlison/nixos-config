@@ -2,6 +2,9 @@
 {
   _class = "homeManager";
 
+  # Deploys to homelab server hosts (docs/op-agents.md).
+  imports = [ ../../modules/common/programs/agent-homelab.nix ];
+
   # Standalone Tailscale app; clb-mini runs the nix-darwin daemon instead.
   clb.homebrew.casks = [ "tailscale-app" ];
 

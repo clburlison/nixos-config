@@ -1,0 +1,13 @@
+# Homelab service hosts, reached with the homelab key
+# (modules/common/programs/agent-homelab.nix) when it is loaded, otherwise the
+# personal key. Add a host to both lists once it runs NixOS. No agent
+# forwarding: a compromised service host could use the forwarded keys.
+Host minecraft gitea
+	HostName %h.home.clb.ai
+
+Match host minecraft.home.clb.ai,gitea.home.clb.ai
+	User clburlison
+	ForwardAgent no
+
+Match host minecraft.home.clb.ai,gitea.home.clb.ai exec "SSH_AUTH_SOCK=%d/.ssh/agent-homelab.sock ssh-add -l >/dev/null 2>&1"
+	IdentityAgent %d/.ssh/agent-homelab.sock

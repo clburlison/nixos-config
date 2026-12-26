@@ -9,10 +9,10 @@
 # is locked, or on a headless host without 1Password. Every session uses it;
 # 1Password and the personal key are the fallback when it isn't loaded. A
 # 1Password service account reads one SSH key, shared by all machines, from the
-# Agents vault and loads it into a dedicated ssh-agent. The token comes from
-# op-agents.nix. See docs/agent-git.md.
+# Agents vault and loads it into a dedicated ssh-agent (mk-op-ssh-agent.nix).
+# The token comes from op-agents.nix. See docs/agent-git.md.
 let
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv) isDarwin;
   home = config.home.homeDirectory;
   vault = "Agents";
   item = "tfkslxwej22me7d5z7ufjvwplm"; # git-agent
@@ -59,35 +59,6 @@ let
         fi
       done
       ${fallbackSigner} "''${args[@]}"
-    '';
-  };
-
-  agentGitLoad = pkgs.writeShellApplication {
-    name = "agent-git-load";
-    runtimeInputs = [
-      pkgs._1password-cli
-      pkgs.coreutils
-      pkgs.openssh
-    ];
-    text = ''
-      ${readToken}
-      export SSH_AUTH_SOCK=${socket}
-
-      # Already loaded: only refresh the public key file.
-      if ssh-add -L >/dev/null 2>&1; then
-        ssh-add -L | head -n 1 > ${publicKeyFile}
-        exit 0
-      fi
-
-      if ! OP_SERVICE_ACCOUNT_TOKEN="$(read_token)"; then
-        echo "$(date -u +%FT%TZ) no token in ${tokenSource}; skipping" >&2
-        exit 0
-      fi
-      export OP_SERVICE_ACCOUNT_TOKEN
-
-      op read "op://${vault}/${item}/private key?ssh-format=openssh" | ssh-add -q -
-      ssh-add -L | head -n 1 > ${publicKeyFile}
-      echo "$(date -u +%FT%TZ) loaded ${vault}/${item}" >&2
     '';
   };
 
@@ -234,88 +205,19 @@ in
 {
   _class = "homeManager";
 
-  config = lib.mkMerge [
-    {
-      home.packages = [
-        agentGitCheck
-        agentGitLoad
-      ];
-
-      # Included last from dotfiles/gitconfig, so it overrides the 1Password
-      # signer there. agent-git-sign falls back to it.
-      xdg.configFile."git/agent-git".text = lib.generators.toGitINI {
-        user.signingkey = publicKeyFile;
-        gpg.ssh.program = "${agentGitSign}/bin/agent-git-sign";
-      };
-    }
-
-    (lib.mkIf isDarwin {
-      launchd.agents.agent-git-ssh-agent = {
-        enable = true;
-        config = {
-          Label = "com.clburlison.agent-git-ssh-agent";
-          ProgramArguments = [
-            "/bin/sh"
-            "-c"
-            # A stale socket from a crash blocks ssh-agent from binding.
-            "rm -f ${socket}; exec ${pkgs.openssh}/bin/ssh-agent -D -a ${socket}"
-          ];
-          RunAtLoad = true;
-          KeepAlive = true;
-          StandardErrorPath = logFile;
-        };
-      };
-
-      # Retries after boot, network loss, or an ssh-agent restart. A no-op once
-      # the key is loaded.
-      launchd.agents.agent-git-load = {
-        enable = true;
-        config = {
-          Label = "com.clburlison.agent-git-load";
-          ProgramArguments = [ "${agentGitLoad}/bin/agent-git-load" ];
-          RunAtLoad = true;
-          StartInterval = 300;
-          StandardErrorPath = logFile;
-        };
-      };
-    })
-
-    # User services start at boot when the host enables lingering, so the key
-    # loads before anyone logs in.
-    (lib.mkIf isLinux {
-      systemd.user.services.agent-git-ssh-agent = {
-        Unit.Description = "ssh-agent for the agent-git key";
-        Service = {
-          # A stale socket from a crash blocks ssh-agent from binding.
-          ExecStartPre = "${pkgs.coreutils}/bin/rm -f ${socket}";
-          ExecStart = "${pkgs.openssh}/bin/ssh-agent -D -a ${socket}";
-          Restart = "always";
-        };
-        Install.WantedBy = [ "default.target" ];
-      };
-
-      systemd.user.services.agent-git-load = {
-        Unit = {
-          Description = "Load the agent-git key from 1Password";
-          After = [ "agent-git-ssh-agent.service" ];
-          Requires = [ "agent-git-ssh-agent.service" ];
-        };
-        Service = {
-          Type = "oneshot";
-          ExecStart = "${agentGitLoad}/bin/agent-git-load";
-        };
-      };
-
-      # Retries after boot, network loss, or an ssh-agent restart. A no-op once
-      # the key is loaded.
-      systemd.user.timers.agent-git-load = {
-        Unit.Description = "Retry loading the agent-git key";
-        Timer = {
-          OnStartupSec = "10s";
-          OnUnitActiveSec = "5min";
-        };
-        Install.WantedBy = [ "timers.target" ];
-      };
+  imports = [
+    (import ./mk-op-ssh-agent.nix {
+      name = "agent-git";
+      inherit item;
     })
   ];
+
+  home.packages = [ agentGitCheck ];
+
+  # Included last from dotfiles/gitconfig, so it overrides the 1Password
+  # signer there. agent-git-sign falls back to it.
+  xdg.configFile."git/agent-git".text = lib.generators.toGitINI {
+    user.signingkey = publicKeyFile;
+    gpg.ssh.program = "${agentGitSign}/bin/agent-git-sign";
+  };
 }

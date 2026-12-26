@@ -19,7 +19,7 @@
 - **Lua**: Prefer single quotes (`'`) and avoid call parentheses where possible.
 - **Nix**: Follow `flake.nix` patterns; add new hosts to the host table in `flake.nix`.
 - **Structure** (terms defined in `CONTEXT.md`):
-  - `lib/`: Builders (`mksystem.nix`, `mkhome.nix`) and shared data (`nixpkgs.nix`, `host-option.nix`, `ssh-keys.nix`).
+  - `lib/`: Builders (`mksystem.nix`, `mkhome.nix`) and shared data (`nixpkgs.nix`, `host-option.nix`, `ssh-keys.nix`, `homelab-ssh-keys.nix`).
   - `modules/common/`: Home Manager configuration shared by every host (`default.nix`), plus per-profile modules (`workstation.nix`, `server.nix`); branches only on `pkgs.stdenv` and `clb.host.profile`.
   - `modules/darwin/`, `modules/nixos/`: Platform aggregators, plus optional per-profile modules (`<profile>.nix`).
   - `hosts/<name>/`: Host override files (`system.nix`, `home.nix`).

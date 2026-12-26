@@ -53,7 +53,7 @@ Dotfiles linked with `mkOutOfStoreSymlink` in `home.file` are live: edits show u
 | Path | Purpose |
 | --- | --- |
 | `flake.nix` | Inputs and the **host table** (every host's name, system, platform, user) |
-| `lib/` | Builders (`mksystem.nix` for nix-darwin/NixOS, `mkhome.nix` for Home Manager) and shared data (`nixpkgs.nix` overlays, `host-option.nix`, `ssh-keys.nix`) |
+| `lib/` | Builders (`mksystem.nix` for nix-darwin/NixOS, `mkhome.nix` for Home Manager) and shared data (`nixpkgs.nix` overlays, `host-option.nix`, `ssh-keys.nix`, `homelab-ssh-keys.nix`) |
 | `modules/common/` | Home Manager config every host gets. `darwin.nix` holds the macOS-only bits; `programs/` holds one file per larger program |
 | `modules/darwin/` | Darwin **platform aggregator**: system config every Mac gets (Nix daemon, users, defaults, Homebrew install, shells) |
 | `modules/nixos/` | NixOS **platform aggregator**: system config every NixOS host gets (Determinate Nix, user, SSH, firewall, locale) |

@@ -22,9 +22,11 @@
 
   virtualisation.docker.enable = lib.mkDefault true;
 
-  users.users.${config.clb.host.user}.extraGroups = lib.mkIf config.virtualisation.docker.enable [
-    "docker"
-  ];
+  users.users.${config.clb.host.user} = {
+    extraGroups = lib.mkIf config.virtualisation.docker.enable [ "docker" ];
+    # Agents deploy to servers with the homelab key (docs/op-agents.md).
+    openssh.authorizedKeys.keys = import ../../lib/homelab-ssh-keys.nix;
+  };
 
   system.stateVersion = lib.mkDefault "26.05";
 }

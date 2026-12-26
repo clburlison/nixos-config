@@ -28,7 +28,7 @@ scp result/tarball/*.tar.xz root@<proxmox-host>:/mnt/pve/nas02-proxmox/template/
 On the Proxmox host (adjust VMID, rootfs storage, and bridge as needed):
 
 ```sh
-pct create 1002 nas02-proxmox:vztmpl/nixos-lxc.tar.xz \
+pct create 1003 nas02-proxmox:vztmpl/nixos-lxc.tar.xz \
   --hostname template-nixos \
   --arch amd64 \
   --ostype nixos \
@@ -42,7 +42,7 @@ pct create 1002 nas02-proxmox:vztmpl/nixos-lxc.tar.xz \
   --net0 name=eth0,bridge=vmbr0,ip=dhcp \
   --onboot 1
 
-pct template 1002
+pct template 1003
 ```
 
 - `nesting=1,keyctl=1` is required for systemd and Docker inside an

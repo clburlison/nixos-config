@@ -1,8 +1,8 @@
 diff --git a/config.example.yaml b/config.example.yaml
-index 6b798c31..a1918597 100644
+index 3525f6ce..89fc9252 100644
 --- a/config.example.yaml
 +++ b/config.example.yaml
-@@ -175,7 +175,12 @@ access:
+@@ -198,7 +198,12 @@ access:
  
  # Routing strategy for selecting credentials when multiple match.
  routing:
@@ -17,10 +17,10 @@ index 6b798c31..a1918597 100644
    # Non-positive weights exclude the credential while this strategy is active.
    # Sticky requests (including inherited and LCP bindings) also consume weighted credits
 diff --git a/docs/management-api-v8.md b/docs/management-api-v8.md
-index 3dbc15da..5146ac00 100644
+index d89885e4..c6c7694c 100644
 --- a/docs/management-api-v8.md
 +++ b/docs/management-api-v8.md
-@@ -42,6 +42,7 @@ the corresponding group value. Legacy field names are rejected by v8 writes.
+@@ -82,6 +82,7 @@ the corresponding group value. Legacy field names are rejected by v8 writes.
  | `/config/client/codex/optimize-multi-agent-v2` | Boolean, default `false`; applies to Codex clients across OAuth and API-key routes. |
  | `/config/observability/logs/debug` | A boolean, for example `true`. |
  | `/config/routing/retry/request-retry` | A number, for example `0`. |
@@ -28,11 +28,41 @@ index 3dbc15da..5146ac00 100644
  | `/config/plugins/configs/<id>` | A plugin configuration object. |
  
  For example, `PATCH /v8/management/config` with this body disables additional
+diff --git a/internal/api/handlers/management/config_basic.go b/internal/api/handlers/management/config_basic.go
+index e1f90884..65a6023b 100644
+--- a/internal/api/handlers/management/config_basic.go
++++ b/internal/api/handlers/management/config_basic.go
+@@ -327,6 +327,8 @@ func normalizeRoutingStrategy(strategy string) (string, bool) {
+ 		return "weighted-round-robin", true
+ 	case "fill-first", "fillfirst", "ff":
+ 		return "fill-first", true
++	case "soonest-reset", "soonestreset", "reset-first", "resetfirst":
++		return "soonest-reset", true
+ 	default:
+ 		return "", false
+ 	}
+diff --git a/internal/api/handlers/management/config_basic_weight_test.go b/internal/api/handlers/management/config_basic_weight_test.go
+index 427690da..63868aff 100644
+--- a/internal/api/handlers/management/config_basic_weight_test.go
++++ b/internal/api/handlers/management/config_basic_weight_test.go
+@@ -10,3 +10,12 @@ func TestNormalizeRoutingStrategyWeightedRoundRobin(t *testing.T) {
+ 		}
+ 	}
+ }
++
++func TestNormalizeRoutingStrategySoonestReset(t *testing.T) {
++	for _, input := range []string{"soonest-reset", "soonestreset", "reset-first", "resetfirst"} {
++		got, ok := normalizeRoutingStrategy(input)
++		if !ok || got != "soonest-reset" {
++			t.Fatalf("normalizeRoutingStrategy(%q) = %q, %v; want soonest-reset, true", input, got, ok)
++		}
++	}
++}
 diff --git a/internal/api/server_management_v8_test.go b/internal/api/server_management_v8_test.go
-index 0d4c2111..12463745 100644
+index 20bb428a..a25d6747 100644
 --- a/internal/api/server_management_v8_test.go
 +++ b/internal/api/server_management_v8_test.go
-@@ -287,3 +287,49 @@ func TestManagementV8PluginsExposesRuntimePriorityOnlyOnV8(t *testing.T) {
+@@ -319,3 +319,49 @@ func TestManagementV8PluginsExposesRuntimePriorityOnlyOnV8(t *testing.T) {
  		t.Fatalf("deprecated v0 configured-only exposed priority = %s", p.Raw)
  	}
  }
@@ -82,11 +112,48 @@ index 0d4c2111..12463745 100644
 +		}
 +	}
 +}
+diff --git a/internal/cmd/check_config.go b/internal/cmd/check_config.go
+index 2511c6df..14e0991d 100644
+--- a/internal/cmd/check_config.go
++++ b/internal/cmd/check_config.go
+@@ -503,7 +503,7 @@ func normalizeCheckRoutingStrategy(raw string) (string, error) {
+ 	if strategy, ok := config.NormalizeRoutingStrategy(raw); ok {
+ 		return strategy, nil
+ 	}
+-	return "", fmt.Errorf("invalid routing.strategy (supported: round-robin, weighted-round-robin, fill-first)")
++	return "", fmt.Errorf("invalid routing.strategy (supported: round-robin, weighted-round-robin, fill-first, soonest-reset)")
+ }
+ 
+ func validateProxySetting(raw string) error {
+diff --git a/internal/cmd/check_config_test.go b/internal/cmd/check_config_test.go
+index 5acf3e94..7938ffd3 100644
+--- a/internal/cmd/check_config_test.go
++++ b/internal/cmd/check_config_test.go
+@@ -272,6 +272,10 @@ func TestCheckConfigSupportsAllRoutingStrategyAliases(t *testing.T) {
+ 		{raw: "fill-first", want: "fill-first"},
+ 		{raw: "fillfirst", want: "fill-first"},
+ 		{raw: "ff", want: "fill-first"},
++		{raw: "soonest-reset", want: "soonest-reset"},
++		{raw: "soonestreset", want: "soonest-reset"},
++		{raw: "reset-first", want: "soonest-reset"},
++		{raw: "resetfirst", want: "soonest-reset"},
+ 	}
+ 
+ 	for _, tc := range cases {
 diff --git a/internal/config/config_types.go b/internal/config/config_types.go
-index 9151df19..5224122a 100644
+index 79f5a3d3..52c372e1 100644
 --- a/internal/config/config_types.go
 +++ b/internal/config/config_types.go
-@@ -575,7 +575,11 @@ type QuotaExceeded struct {
+@@ -864,6 +864,8 @@ func NormalizeRoutingStrategy(strategy string) (string, bool) {
+ 		return "weighted-round-robin", true
+ 	case "fill-first", "fillfirst", "ff":
+ 		return "fill-first", true
++	case "soonest-reset", "soonestreset", "reset-first", "resetfirst":
++		return "soonest-reset", true
+ 	default:
+ 		return "", false
+ 	}
+@@ -872,7 +874,11 @@ func NormalizeRoutingStrategy(strategy string) (string, bool) {
  // RoutingConfig configures how credentials are selected for requests.
  type RoutingConfig struct {
  	// Strategy selects the credential selection strategy.
@@ -384,10 +451,10 @@ index 47d8f32d..23b36dcf 100644
  		for _, path := range []string{"select", "execute", "stream"} {
  			t.Run(name+"/"+path, func(t *testing.T) {
 diff --git a/sdk/cliproxy/auth/conductor_selection.go b/sdk/cliproxy/auth/conductor_selection.go
-index 24290afa..0f27a267 100644
+index 66059d66..48f76ec1 100644
 --- a/sdk/cliproxy/auth/conductor_selection.go
 +++ b/sdk/cliproxy/auth/conductor_selection.go
-@@ -73,7 +73,7 @@ func (m *Manager) PluginSchedulerWantsAcrossPriorities() bool {
+@@ -131,7 +131,7 @@ func (m *Manager) PluginSchedulerWantsAcrossPriorities() bool {
  
  func isBuiltInSelector(selector Selector) bool {
  	switch selector.(type) {
@@ -396,7 +463,7 @@ index 24290afa..0f27a267 100644
  		return true
  	default:
  		return false
-@@ -2200,7 +2200,11 @@ func (m *Manager) useSchedulerFastPath() bool {
+@@ -2568,7 +2568,11 @@ func (m *Manager) useSchedulerFastPath() bool {
  	if m == nil || m.scheduler == nil {
  		return false
  	}
@@ -747,10 +814,10 @@ index 00000000..8d160f4c
 +	}
 +}
 diff --git a/sdk/cliproxy/auth/selector.go b/sdk/cliproxy/auth/selector.go
-index db7f74f7..db250055 100644
+index 8732a050..abdf597d 100644
 --- a/sdk/cliproxy/auth/selector.go
 +++ b/sdk/cliproxy/auth/selector.go
-@@ -1079,18 +1079,15 @@ func (s *RoundRobinSelector) Pick(ctx context.Context, provider, model string, o
+@@ -1040,18 +1040,15 @@ func (s *RoundRobinSelector) Pick(ctx context.Context, provider, model string, o
  		return nil, err
  	}
  	available = preferCodexWebsocketAuths(ctx, provider, available)
@@ -772,8 +839,8 @@ index db7f74f7..db250055 100644
  	picked := available[successorIndex(available, s.lastPicked[key])]
  	s.lastPicked[key] = picked.ID
  	return picked, nil
-@@ -1111,12 +1108,25 @@ func successorIndex(available []*Auth, lastID string) int {
- 	return index
+@@ -1065,12 +1062,25 @@ func successorIndex(available []*Auth, lastID string) int {
+ 	return PickReadyIndex(len(available), lastID, func(i int) string { return available[i].ID }, nil)
  }
  
 -// ensureRotationKey ensures the rotation map has capacity for the given key.
@@ -803,22 +870,25 @@ index db7f74f7..db250055 100644
  }
  
  func positiveWeightAuths(auths []*Auth) []*Auth {
-@@ -2138,6 +2148,9 @@ func (s *SessionAffinitySelector) InvalidateAuth(authID string) {
- 	if s.matcher != nil {
- 		s.matcher.InvalidateAuth(authID)
- 	}
+@@ -4048,6 +4058,12 @@ func sessionAffinityCandidateIDs(sessionID string) []string {
+ // Called when an auth becomes rate-limited or unavailable.
+ func (s *SessionAffinitySelector) InvalidateAuth(authID string) {
+ 	_ = s.InvalidateAuthCount(authID)
++	if s == nil || authID == "" {
++		return
++	}
 +	if invalidator, ok := s.fallback.(interface{ InvalidateAuth(string) }); ok && invalidator != nil {
 +		invalidator.InvalidateAuth(authID)
 +	}
  }
  
- // ForgetAuth forwards permanent credential removal to the fallback selector so
+ // InvalidateAuthCount removes all session bindings for authID across both the
 diff --git a/sdk/cliproxy/auth/selector_soonest_reset.go b/sdk/cliproxy/auth/selector_soonest_reset.go
 new file mode 100644
-index 00000000..d592081a
+index 00000000..260db6f2
 --- /dev/null
 +++ b/sdk/cliproxy/auth/selector_soonest_reset.go
-@@ -0,0 +1,492 @@
+@@ -0,0 +1,494 @@
 +package auth
 +
 +import (
@@ -876,7 +946,9 @@ index 00000000..d592081a
 +
 +// Pick selects the available credential whose weekly quota window resets soonest.
 +func (s *SoonestResetSelector) Pick(ctx context.Context, provider, model string, opts cliproxyexecutor.Options, auths []*Auth) (*Auth, error) {
-+	_ = opts
++	if isAntigravityPromptCacheKeepalive(provider, auths, opts) {
++		return nil, unboundKeepaliveError()
++	}
 +	now := time.Now()
 +	available, err := getSelectorAvailableAuths(ctx, auths, provider, model, now)
 +	if err != nil {
@@ -1840,10 +1912,10 @@ index 00000000..67d32cd9
 +}
 diff --git a/sdk/cliproxy/auth/selector_soonest_reset_test.go b/sdk/cliproxy/auth/selector_soonest_reset_test.go
 new file mode 100644
-index 00000000..01ba3fbd
+index 00000000..43e82fef
 --- /dev/null
 +++ b/sdk/cliproxy/auth/selector_soonest_reset_test.go
-@@ -0,0 +1,815 @@
+@@ -0,0 +1,829 @@
 +package auth
 +
 +import (
@@ -2659,20 +2731,25 @@ index 00000000..01ba3fbd
 +		t.Fatalf("Pick() error = %T %v, want *modelCooldownError", errPick, errPick)
 +	}
 +}
++
++func TestSoonestResetSelectorPick_RejectsUnboundKeepalive(t *testing.T) {
++	selector := &SoonestResetSelector{}
++	opts := cliproxyexecutor.Options{
++		OriginalRequest: []byte(`{"request":{"labels":{"prompt_cache_keep_alive":"true"},"contents":[{"role":"user","parts":[{"text":"."}]}]}}`),
++	}
++	picked, err := selector.Pick(context.Background(), "antigravity", "gemini-4-neon", opts, []*Auth{{ID: "a", Provider: "antigravity"}})
++	if err == nil || picked != nil {
++		t.Fatalf("Pick() = %v, %v; want nil and an unbound keepalive error", picked, err)
++	}
++	if want := unboundKeepaliveError().Error(); err.Error() != want {
++		t.Fatalf("Pick() error = %q, want %q", err, want)
++	}
++}
 diff --git a/sdk/cliproxy/service_config.go b/sdk/cliproxy/service_config.go
-index 880f2603..15601f19 100644
+index 8c91a071..3f0f6094 100644
 --- a/sdk/cliproxy/service_config.go
 +++ b/sdk/cliproxy/service_config.go
-@@ -79,6 +79,8 @@ func normalizedRoutingRuntimeState(cfg *config.Config) routingRuntimeState {
- 		state.strategy = "weighted-round-robin"
- 	case "fill-first", "fillfirst", "ff":
- 		state.strategy = "fill-first"
-+	case "soonest-reset", "soonestreset", "reset-first", "resetfirst":
-+		state.strategy = "soonest-reset"
- 	}
- 	state.sessionAffinity = cfg.Routing.SessionAffinity
- 	if ttl := strings.TrimSpace(cfg.Routing.SessionAffinityTTL); ttl != "" {
-@@ -118,6 +120,8 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
+@@ -131,6 +131,8 @@ func newRoutingSelectorWithExisting(state routingRuntimeState, existing coreauth
  		}
  	case "fill-first":
  		selector = &coreauth.FillFirstSelector{}

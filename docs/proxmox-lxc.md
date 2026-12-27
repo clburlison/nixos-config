@@ -84,29 +84,36 @@ pct template 1003
    pct start <vmid>
    ```
 
-4. SSH in with a key from `lib/ssh-keys.nix` or `lib/homelab-ssh-keys.nix`, clone this repo,
-   and apply both system and Home Manager configs. Plain HTTPS clone works
-   without agent forwarding, unless the host imports the private
-   `homelab-config` input (such as `minecraft`):
+4. Deploy it from clb-mini or clb-work, which load the homelab SSH key:
 
    ```sh
-   ssh clburlison@gitea.home.clb.ai
-   mkdir -p ~/dev/me
-   git clone https://github.com/clburlison/nixos-config ~/dev/me/nixos-config
-   cd ~/dev/me/nixos-config
-
-   sudo nixos-rebuild switch --flake .#gitea
-   nix run home-manager/release-26.05 -- switch --flake .#clburlison@gitea
+   task deploy -- gitea
    ```
 
-   For a host that does, deploy from clb-mini or clb-work instead. The Mac
-   evaluates the config and the host builds it:
+## 4. Update servers
 
-   ```sh
-   nix run nixpkgs#nixos-rebuild-ng -- switch --no-reexec --flake .#minecraft \
-     --build-host clburlison@minecraft.home.clb.ai \
-     --target-host clburlison@minecraft.home.clb.ai --sudo
-   ```
+From an up-to-date checkout on clb-mini or clb-work:
 
-After bootstrap, manage a cloned host with `task system`, `task home`, or
-`task switch`.
+```sh
+git pull --ff-only
+task update -- nixpkgs nixpkgs-unstable   # new versions; commits flake.lock
+git push
+
+task plan -- gitea       # show package and service changes
+task deploy -- gitea     # update one server
+task deploy -- all       # update every server, one at a time
+task rollback -- gitea   # return one server to its previous version
+```
+
+- The Mac only evaluates the configuration. Each server downloads and builds its
+  own, so the Mac's architecture doesn't matter, and servers need no access to
+  the private `homelab-config` repo.
+- `deploy` only works from a clean checkout that matches `origin/main`. It stops
+  at the first server with a failed service.
+- `all` skips Immich, because its database upgrades can't be undone. Back it up
+  (`vzdump`), then run `task deploy -- immich`. A rollback returns the software,
+  not the database.
+- For changes in `homelab-config`, push them there, then
+  `task update -- homelab-config`.
+- Servers keep five versions for rollbacks (`modules/nixos/server.nix`).
+- Home Manager isn't applied on these servers.

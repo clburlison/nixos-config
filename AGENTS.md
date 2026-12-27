@@ -9,6 +9,7 @@
 - **Apply Config**: `task switch` (`task system` with sudo, then `task home` for standalone Home Manager)
 - **Verify/Test**: `task test` (`task test-system` runs `darwin-rebuild check` or `nixos-rebuild test`; `task test-home` runs `home-manager build`)
 - **Agent Verification**: Run full system builds and apply/test tasks (`task switch`, `task test`, and their `system`/`home` parts) only when the user explicitly requests them, including through a delegated rollout; they are slow and `switch` changes the live host. `task system` sudo is passwordless from `~/dev/me/nixos-config`; `task test-system` on a Mac still prompts for a password. Otherwise verify with incremental Nix builds of individual packages and hash generation. Run `nixfmt` for modified Nix files.
+- **Homelab servers**: `task plan|deploy|rollback -- <host>` (`docs/proxmox-lxc.md`). Deploy or roll back only when the user asks; `plan` changes nothing.
 - **Linting**:
   - Lua: `stylua` (config in `dotfiles/config/nvim/.stylua.toml`)
   - Nix: Standard `nixfmt` (2 spaces indent)

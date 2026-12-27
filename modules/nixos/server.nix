@@ -28,5 +28,8 @@
     openssh.authorizedKeys.keys = import ../../lib/homelab-ssh-keys.nix;
   };
 
+  # More versions for `task rollback`.
+  systemd.services.nix-clean.environment.NIX_CLEAN_KEEP = "5";
+
   system.stateVersion = lib.mkDefault "26.05";
 }

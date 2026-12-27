@@ -114,6 +114,12 @@
           platform = "nixos";
           user = "clburlison";
         };
+        dash = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+          profile = "server";
+        };
         gitea = {
           system = "x86_64-linux";
           platform = "nixos";

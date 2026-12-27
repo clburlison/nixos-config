@@ -2,7 +2,7 @@
 # Update homelab servers from any machine that can reach them over SSH
 # (docs/proxmox-lxc.md). This machine only evaluates; each server builds itself.
 #
-#   homelab-deploy.sh plan|deploy|rollback <host>...|all
+#   homelab/deploy.sh plan|deploy|rollback <host>...|all
 set -euo pipefail
 
 # Hosts whose upgrades can't be undone by a rollback. Left out of `all`, and

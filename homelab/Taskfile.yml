@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://taskfile.dev/schema.json
+# Homelab server tasks, included in the root Taskfile without a prefix
+# (docs/proxmox-lxc.md).
+version: "3"
+
+tasks:
+  plan:
+    desc: "Show what a deploy would change on homelab servers (task plan -- gitea, or all)"
+    cmds:
+      - ./homelab/deploy.sh plan {{.CLI_ARGS}}
+
+  deploy:
+    desc: "Update homelab servers to origin/main (task deploy -- gitea, or all)"
+    interactive: true
+    cmds:
+      - ./homelab/deploy.sh deploy {{.CLI_ARGS}}
+
+  rollback:
+    desc: "Return a homelab server to its previous version (task rollback -- gitea)"
+    cmds:
+      - ./homelab/deploy.sh rollback {{.CLI_ARGS}}

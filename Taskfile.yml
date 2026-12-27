@@ -5,6 +5,10 @@ includes:
   packages:
     taskfile: ./packages/Taskfile.yml
     dir: ./packages
+  homelab:
+    taskfile: ./homelab/Taskfile.yml
+    dir: .
+    flatten: true
 
 vars:
   NIXNAME:
@@ -168,22 +172,6 @@ tasks:
         vars: { CLI_ARGS: clb-skills }
       - git push
       - task: home
-
-  plan:
-    desc: "Show what a deploy would change on homelab servers (task plan -- gitea, or all)"
-    cmds:
-      - ./lib/homelab-deploy.sh plan {{.CLI_ARGS}}
-
-  deploy:
-    desc: "Update homelab servers to origin/main (task deploy -- gitea, or all)"
-    interactive: true
-    cmds:
-      - ./lib/homelab-deploy.sh deploy {{.CLI_ARGS}}
-
-  rollback:
-    desc: "Return a homelab server to its previous version (task rollback -- gitea)"
-    cmds:
-      - ./lib/homelab-deploy.sh rollback {{.CLI_ARGS}}
 
   clean:
     desc: Prune profiles to the last two generations, collect garbage, optimise store (sudo)

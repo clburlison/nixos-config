@@ -64,6 +64,7 @@ Dotfiles linked with `mkOutOfStoreSymlink` in `home.file` are live: edits show u
 | Path | Purpose |
 | --- | --- |
 | `dotfiles/` | App configs (Neovim, fish, Ghostty, git, SSH, Claude, ...) linked into `$HOME` by `modules/common` |
+| `homelab/` | Tasks to plan, deploy and roll back homelab servers (`docs/proxmox-lxc.md`) |
 | `packages/` | Custom package derivations (claude-mem, linear-cli, t3, ...) and their update scripts (`packages/Taskfile.yml`) |
 | `patches/` | Patches applied to upstream packages |
 | `docs/` | Setup guide (`docs/README.md`), per-topic guides, and research notes |

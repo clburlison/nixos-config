@@ -16,6 +16,9 @@ usage() {
 is_one_way() { [[ " ${one_way[*]} " == *" $1 "* ]]; }
 remote() { ssh -o BatchMode=yes -o ConnectTimeout=10 "$@"; }
 
+# These functions run under `||`, where `set -e` is off, so each step that can
+# fail returns explicitly.
+
 # Runs a command, showing its log only if it fails.
 quiet() {
   local log
@@ -54,13 +57,13 @@ plan() {
 
 deploy() {
   nix run --inputs-from . nixpkgs#nixos-rebuild-ng -- switch --no-reexec \
-    --flake ".#$1" --build-host "$1" --target-host "$1" --sudo </dev/null
+    --flake ".#$1" --build-host "$1" --target-host "$1" --sudo </dev/null || return 1
   healthy "$1"
 }
 
 rollback() {
   is_one_way "$1" && echo "note: this doesn't undo $1's database upgrades" >&2
-  remote "$1" sudo nixos-rebuild switch --rollback </dev/null
+  remote "$1" sudo nixos-rebuild switch --no-reexec --rollback </dev/null || return 1
   healthy "$1"
 }
 

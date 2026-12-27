@@ -6,14 +6,18 @@
 Host minecraft gitea immich
 	HostName %h.home.clb.ai
 
+# The dashboard keeps the short service name on the tailnet.
+Host dashboard
+	HostName dash.mermaid-agama.ts.net
+
 # Their home.clb.ai names are the proxy.
-Host dash jellyfin torrent
+Host jellyfin torrent
 	HostName %h.mermaid-agama.ts.net
 
-Match host dash.mermaid-agama.ts.net,minecraft.home.clb.ai,gitea.home.clb.ai,immich.home.clb.ai,jellyfin.mermaid-agama.ts.net,torrent.mermaid-agama.ts.net
+Match host dashboard.home.clb.ai,dash.mermaid-agama.ts.net,minecraft.home.clb.ai,gitea.home.clb.ai,immich.home.clb.ai,jellyfin.mermaid-agama.ts.net,torrent.mermaid-agama.ts.net
 	User clburlison
 	ForwardAgent no
 	StrictHostKeyChecking accept-new
 
-Match host dash.mermaid-agama.ts.net,minecraft.home.clb.ai,gitea.home.clb.ai,immich.home.clb.ai,jellyfin.mermaid-agama.ts.net,torrent.mermaid-agama.ts.net exec "SSH_AUTH_SOCK=%d/.ssh/agent-homelab.sock ssh-add -l >/dev/null 2>&1"
+Match host dashboard.home.clb.ai,dash.mermaid-agama.ts.net,minecraft.home.clb.ai,gitea.home.clb.ai,immich.home.clb.ai,jellyfin.mermaid-agama.ts.net,torrent.mermaid-agama.ts.net exec "SSH_AUTH_SOCK=%d/.ssh/agent-homelab.sock ssh-add -l >/dev/null 2>&1"
 	IdentityAgent %d/.ssh/agent-homelab.sock

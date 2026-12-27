@@ -114,7 +114,7 @@
           platform = "nixos";
           user = "clburlison";
         };
-        dash = {
+        dashboard = {
           system = "x86_64-linux";
           platform = "nixos";
           user = "clburlison";

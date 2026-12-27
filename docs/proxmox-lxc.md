@@ -103,7 +103,7 @@ pct template 1003
    evaluates the config and the host builds it:
 
    ```sh
-   nix run nixpkgs#nixos-rebuild-ng -- switch --flake .#minecraft \
+   nix run nixpkgs#nixos-rebuild-ng -- switch --no-reexec --flake .#minecraft \
      --build-host clburlison@minecraft.home.clb.ai \
      --target-host clburlison@minecraft.home.clb.ai --sudo
    ```

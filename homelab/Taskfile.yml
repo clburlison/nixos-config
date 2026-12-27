@@ -5,17 +5,19 @@ version: "3"
 
 tasks:
   plan:
-    desc: "Show what a deploy would change on homelab servers (task plan -- gitea, or all)"
+    desc: "Show what a deploy would change on homelab servers: pick from a list, or name them (task plan -- gitea, or all)"
+    interactive: true
     cmds:
       - ./homelab/deploy.sh plan {{.CLI_ARGS}}
 
   deploy:
-    desc: "Update homelab servers to origin/main (task deploy -- gitea, or all)"
+    desc: "Update homelab servers to origin/main: pick from a list, or name them (task deploy -- gitea, or all)"
     interactive: true
     cmds:
       - ./homelab/deploy.sh deploy {{.CLI_ARGS}}
 
   rollback:
-    desc: "Return a homelab server to its previous version (task rollback -- gitea)"
+    desc: "Return a homelab server to its previous version: pick from a list, or name it (task rollback -- gitea)"
+    interactive: true
     cmds:
       - ./homelab/deploy.sh rollback {{.CLI_ARGS}}

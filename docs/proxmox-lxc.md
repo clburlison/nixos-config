@@ -99,11 +99,13 @@ git pull --ff-only
 task update -- nixpkgs nixpkgs-unstable   # new versions; commits flake.lock
 git push
 
-task plan -- gitea       # show package and service changes
-task deploy -- gitea     # update one server
-task deploy -- all       # update every server, one at a time
-task rollback -- gitea   # return one server to its previous version
+task plan                # show package and service changes
+task deploy              # update servers, one at a time
+task rollback            # return one server to its previous version
 ```
+
+Each opens a list to pick servers from. To skip it, name them:
+`task deploy -- gitea jellyfin`, or `task deploy -- all`.
 
 - The Mac only evaluates the configuration. Each server downloads and builds its
   own, so the Mac's architecture doesn't matter, and servers need no access to

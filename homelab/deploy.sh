@@ -2,7 +2,9 @@
 # Update homelab servers from any machine that can reach them over SSH
 # (docs/proxmox-lxc.md). This machine only evaluates; each server builds itself.
 #
-#   homelab/deploy.sh plan|deploy|rollback <host>...|all
+#   homelab/deploy.sh plan|deploy|rollback [<host>...|all]
+#
+# Without a host, pick from a list.
 set -euo pipefail
 
 # Hosts whose upgrades can't be undone by a rollback. Left out of `all`, and
@@ -10,7 +12,7 @@ set -euo pipefail
 one_way=(immich)
 
 usage() {
-  echo "usage: task plan|deploy|rollback -- <host>...|all" >&2
+  echo "usage: task plan|deploy|rollback [-- <host>...|all]" >&2
   exit 2
 }
 is_one_way() { [[ " ${one_way[*]} " == *" $1 "* ]]; }
@@ -67,7 +69,7 @@ rollback() {
   healthy "$1"
 }
 
-[ $# -ge 2 ] || usage
+[ $# -ge 1 ] || usage
 action=$1
 shift
 case $action in plan | deploy | rollback) ;; *) usage ;; esac
@@ -77,6 +79,25 @@ case $action in plan | deploy | rollback) ;; *) usage ;; esac
 servers=$(nix eval --raw .#nixosConfigurations --apply 'c: builtins.concatStringsSep " "
   (builtins.filter (n: n != "nixos" && c.${n}.config.clb.host.profile == "server")
     (builtins.attrNames c))')
+
+# Without names, pick like `task update` does.
+if [ $# -eq 0 ]; then
+  { [ -t 0 ] && command -v fzf >/dev/null; } || usage
+  if [ "$action" = rollback ]; then
+    picker=(--reverse --prompt='rollback> ' --header='Enter: rollback | Esc: cancel')
+  else
+    # Listed from the top, so Tab moves on to the next server.
+    picker=(--multi --reverse --prompt="$action> " --bind=ctrl-a:toggle-all
+      --header="Tab: select multiple | Ctrl-A: all | Enter: $action | Esc: cancel")
+  fi
+  if picked=$(tr ' ' '\n' <<<"$servers" | fzf "${picker[@]}"); then
+    # shellcheck disable=SC2086 # one word per host
+    set -- $picked
+  else
+    status=$?
+    case $status in 1 | 130) exit 0 ;; *) exit "$status" ;; esac
+  fi
+fi
 
 hosts=("$@")
 if [ "$*" = all ]; then

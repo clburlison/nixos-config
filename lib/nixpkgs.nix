@@ -29,6 +29,8 @@
         cpa-usage-keeper = final.callPackage ../packages/cpa-usage-keeper.nix { };
         codex = master.codex;
         gemini-cli = unstable.gemini-cli;
+        # Stable's 2.x is end-of-life with open CVEs.
+        immich = unstable.immich;
         lazygit = unstable.lazygit;
         nerd-fonts = unstable.nerd-fonts;
         linear-cli = final.callPackage ../packages/linear-cli.nix { };

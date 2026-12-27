@@ -120,6 +120,12 @@
           user = "clburlison";
           profile = "server";
         };
+        immich = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+          profile = "server";
+        };
         jellyfin = {
           system = "x86_64-linux";
           platform = "nixos";

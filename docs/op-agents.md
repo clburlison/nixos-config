@@ -40,13 +40,14 @@ Consumers: agent-git (`docs/agent-git.md`), the CLIProxyAPI client key
 `modules/nixos/op-homelab.nix` does the same for homelab service hosts, with
 a separate service account that reads only the `Homelab` vault, so those hosts
 never hold the `agents` token. Both modules come from
-`modules/nixos/mk-op-vault.nix`. No host uses it yet.
+`modules/nixos/mk-op-vault.nix`. The Badger and torrent hosts use it.
 
 - `clb.opHomelab.secrets` takes the same options as `clb.opAgents.secrets`.
   `op-homelab.service` writes them to `/run/op-homelab/<name>`, and
   `op-homelab-refresh.timer` refetches hourly.
-- It is off until a host lists a secret. Then the host's `secrets.yaml` must
-  hold `op-homelab-token`, which only root can read.
+- It is off until a host lists a secret. The private `homelab-config`
+  repo holds the sops-encrypted `secrets/<host>.yaml` file with
+  `op-homelab-token`, readable by root on the host.
 - Workstation hosts also enable op-agents. Use `profile = "server"` for a
   host that should hold only the Homelab token.
 - There is no Home Manager side: no `op-homelab` command or Darwin cache.
@@ -85,7 +86,7 @@ exist before the `task system` in `docs/ai-hub.md` step 7.
 | --- | --- | --- | --- |
 | `git-agent` (`tfkslxwej22me7d5z7ufjvwplm`) (SSH Key) | `private key`, `public key` | | agent-git, every host |
 | `homelab automation` (`qc65c4gbffahnx5a2xnmr55ec4`) (SSH Key) | `private key`, `public key` | | SSH to server hosts, clb-mini and clb-work |
-| `Proxmox API token (migration)` (`kdavoiiqbqhzxdw2iqwsczxehq`) (API Credential) | `username` (token ID), `credential` | | Proxmox API, limited to the `nixos-migration` pool (private `homelab-config` repo) |
+| `Proxmox API token (migration)` (`kdavoiiqbqhzxdw2iqwsczxehq`) (API Credential) | `username` (token ID), `credential` | | Proxmox API audit and temporary migration grants (private `homelab-config` repo) |
 | `CLIProxyAPI token ai-hub` (`nqeqx4nfgr7hqagnxggmjwqq54`) (API Credential) | `credential` | yes | ai-hub wrappers and claude-mem worker |
 | `CLIProxyAPI token clb-mini` (`6ruvdg4nbbpaorev25sr24msi4`) | `credential` | yes | clb-mini wrappers and hub |
 | `CLIProxyAPI token clb-work` (`dm3ellb7bi2hiohwllegqknlei`) | `credential` | yes | clb-work wrappers and hub |

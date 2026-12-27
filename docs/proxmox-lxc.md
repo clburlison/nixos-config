@@ -2,7 +2,8 @@
 
 NixOS server hosts (`profile = "server"` in `flake.nix`) default to Proxmox
 LXC containers via `modules/nixos/server.nix`, which imports nixpkgs'
-`proxmox-lxc.nix` module and enables Docker.
+`proxmox-lxc.nix` module and enables Docker by default. A host can disable
+those defaults. Homepage runs on a Proxmox VM.
 
 The `nixos` entry in the Host table is the bare server config used to build the
 Proxmox LXC template tarball. Each new server is cloned from that template and
@@ -90,6 +91,15 @@ pct template 1003
    task deploy -- gitea
    ```
 
+   Use the guest's LAN address for bootstrap if its deploy alias uses the
+   tailnet. Deploy Tailscale before enrolling a fresh guest. For hosts using
+   `clb.opHomelab`, create the encrypted host token in the private repo before
+   deploying the service.
+
+5. Attach any NAS bind mounts or GPU devices as Proxmox admin. Add the guest
+   to the intended backup job and verify the first backup. The private
+   `homelab-config` runbooks list mount paths, devices, and backup exclusions.
+
 ## 4. Update servers
 
 From an up-to-date checkout on clb-mini or clb-work:
@@ -113,8 +123,9 @@ Each opens a list to pick servers from. To skip it, name them:
 - `deploy` only works from a clean checkout that matches `origin/main`. It stops
   at the first server with a failed service.
 - `all` skips Immich, because its database upgrades can't be undone. Back it up
-  (`vzdump`), then run `task deploy -- immich`. A rollback returns the software,
-  not the database.
+  (`vzdump`), then run `task deploy -- immich`.
+- A NixOS rollback restores the software and configuration generation. Use
+  guest or service backups to restore persistent data and databases.
 - For changes in `homelab-config`, push them there, then
   `task update -- homelab-config`.
 - Servers keep five versions for rollbacks (`modules/nixos/server.nix`).

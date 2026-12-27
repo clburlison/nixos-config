@@ -28,14 +28,5 @@
     openssh.authorizedKeys.keys = import ../../lib/homelab-ssh-keys.nix;
   };
 
-  # The NixOS defaults plus hmac-sha2-256, the only one the Rex iPhone app
-  # supports.
-  services.openssh.settings.Macs = [
-    "hmac-sha2-512-etm@openssh.com"
-    "hmac-sha2-256-etm@openssh.com"
-    "umac-128-etm@openssh.com"
-    "hmac-sha2-256"
-  ];
-
   system.stateVersion = lib.mkDefault "26.05";
 }

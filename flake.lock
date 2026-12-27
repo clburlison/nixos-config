@@ -285,11 +285,11 @@
     },
     "homelab-config": {
       "locked": {
-        "lastModified": 1798398568,
-        "narHash": "sha256-TcvKoEoX70ihBeKDMhVYVnov1yS2Cn68ymIM4qqhesM=",
+        "lastModified": 1798399986,
+        "narHash": "sha256-HvlzKRxsWBvAqgPanQgitnUWRTJdO2x8ndfrhONIZkI=",
         "ref": "refs/heads/main",
-        "rev": "fcce6d5ca1829afab3881ae1717ac1cea5f34078",
-        "revCount": 71,
+        "rev": "511378c8a37fcda8c0830678f72dcb2296323b14",
+        "revCount": 73,
         "type": "git",
         "url": "ssh://git@github.com/clburlison/homelab-config"
       },

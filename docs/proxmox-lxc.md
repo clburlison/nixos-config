@@ -84,9 +84,10 @@ pct template 1003
    pct start <vmid>
    ```
 
-4. SSH in with a key from `lib/ssh-keys.nix` or `lib/homelab-ssh-keys.nix`, clone this repo, and apply
-   both system and Home Manager configs (server profile does not reference
-   private flake inputs, so plain HTTPS clone works without agent forwarding):
+4. SSH in with a key from `lib/ssh-keys.nix` or `lib/homelab-ssh-keys.nix`, clone this repo,
+   and apply both system and Home Manager configs. Plain HTTPS clone works
+   without agent forwarding, unless the host imports the private
+   `homelab-config` input (such as `minecraft`):
 
    ```sh
    ssh clburlison@gitea.home.clb.ai
@@ -98,5 +99,14 @@ pct template 1003
    nix run home-manager/release-26.05 -- switch --flake .#clburlison@gitea
    ```
 
-After bootstrap, manage the host with `task system`, `task home`, or
+   For a host that does, deploy from clb-mini or clb-work instead. The Mac
+   evaluates the config and the host builds it:
+
+   ```sh
+   nix run nixpkgs#nixos-rebuild-ng -- switch --flake .#minecraft \
+     --build-host clburlison@minecraft.home.clb.ai \
+     --target-host clburlison@minecraft.home.clb.ai --sudo
+   ```
+
+After bootstrap, manage a cloned host with `task system`, `task home`, or
 `task switch`.

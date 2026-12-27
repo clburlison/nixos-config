@@ -283,6 +283,21 @@
         "type": "github"
       }
     },
+    "homelab-config": {
+      "locked": {
+        "lastModified": 1798329659,
+        "narHash": "sha256-W7wT3LiBfJSb0on47FazSwIVNE/5UICMROIKcRuzeI4=",
+        "ref": "refs/heads/main",
+        "rev": "243e16b97eb6dee342a98b7f6a20e852c60ee0b2",
+        "revCount": 5,
+        "type": "git",
+        "url": "ssh://git@github.com/clburlison/homelab-config"
+      },
+      "original": {
+        "type": "git",
+        "url": "ssh://git@github.com/clburlison/homelab-config"
+      }
+    },
     "linear-cli-skills": {
       "flake": false,
       "locked": {
@@ -483,6 +498,7 @@
         "determinate": "determinate",
         "disko": "disko",
         "home-manager": "home-manager",
+        "homelab-config": "homelab-config",
         "linear-cli-skills": "linear-cli-skills",
         "matt-pocock-skills": "matt-pocock-skills",
         "nix-homebrew": "nix-homebrew",

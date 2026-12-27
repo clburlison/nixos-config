@@ -63,6 +63,9 @@
       flake = false;
     };
 
+    # Homelab service modules: domains, players, internal IPs (private).
+    homelab-config.url = "git+ssh://git@github.com/clburlison/homelab-config";
+
     # AI usage analytics (private).
     ai-analytics = {
       url = "git+ssh://git@github.com/clburlison/ai-analytics";
@@ -110,6 +113,12 @@
           system = "x86_64-linux";
           platform = "nixos";
           user = "clburlison";
+        };
+        minecraft = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+          profile = "server";
         };
         nixos = {
           system = "x86_64-linux";

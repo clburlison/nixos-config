@@ -114,6 +114,12 @@
           platform = "nixos";
           user = "clburlison";
         };
+        gitea = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+          profile = "server";
+        };
         minecraft = {
           system = "x86_64-linux";
           platform = "nixos";

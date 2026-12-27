@@ -138,6 +138,12 @@
           user = "clburlison";
           profile = "server";
         };
+        torrent = {
+          system = "x86_64-linux";
+          platform = "nixos";
+          user = "clburlison";
+          profile = "server";
+        };
         nixos = {
           system = "x86_64-linux";
           platform = "nixos";

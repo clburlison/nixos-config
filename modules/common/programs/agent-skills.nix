@@ -88,6 +88,13 @@ in
           let
             sep = "\n---\n";
             parts = lib.splitString sep original;
+            description = "Required for all Linear operations. Use whenever creating, updating, searching, or commenting on tickets, issues, projects, or bugs in Linear. Applies to both CLI and MCP operations. Contains mandatory attribution and formatting rules.";
+            # Strip upstream descriptions and their indented continuations before adding one override.
+            frontmatter = lib.concatStrings (
+              builtins.filter builtins.isString (
+                builtins.split "\ndescription:[^\n]*(\n[ \t]+[^\n]*)*" (lib.head parts)
+              )
+            );
             rule = ''
 
               > **Required:** Every issue description, comment, or other text you post to Linear must begin with this callout, filled in with your agent name and model version (e.g. `Claude Opus 5.5`, `GPT 6.1 Terra`):
@@ -110,7 +117,12 @@ in
               ```
             '';
           in
-          lib.head parts + sep + rule + lib.concatStringsSep sep (lib.tail parts) + dependencies;
+          frontmatter
+          + "\ndescription: ${description}"
+          + sep
+          + rule
+          + lib.concatStringsSep sep (lib.tail parts)
+          + dependencies;
       };
     };
     targets = {

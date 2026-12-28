@@ -3,7 +3,7 @@
 NixOS server hosts (`profile = "server"` in `flake.nix`) default to Proxmox
 LXC containers via `modules/nixos/server.nix`, which imports nixpkgs'
 `proxmox-lxc.nix` module and enables Docker by default. A host can disable
-those defaults. Homepage runs on a Proxmox VM.
+those defaults.
 
 The `nixos` entry in the Host table is the bare server config used to build the
 Proxmox LXC template tarball. Each new server is cloned from that template and

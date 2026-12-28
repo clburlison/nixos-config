@@ -3,6 +3,9 @@
 ## Git History
 
 - Keep history linear. Squash related changes into one commit and use `git pull --ff-only`. If branches diverge, rebase unpublished commits onto the upstream branch.
+- Update the private homelab flake pin with `task update -- homelab-config`.
+  Keep private service details in `homelab-config`, including in commit messages.
+- prefer `task` commands over direct calls
 
 ## Build & Test
 

@@ -111,7 +111,7 @@ tasks:
     cmds:
       - nix flake update
       - git add flake.lock
-      - 'git commit -S -m "chore(nix): Update deps"'
+      - 'git diff --cached --quiet -- flake.lock || git commit -S --only -m "chore(nix): Update deps" -- flake.lock'
 
   update:
     desc: "Update flake inputs (commits the lock) or run packages:update-* tasks. Names as args (task update -- clb-skills packages:update-t3), or pick with fzf"
@@ -147,22 +147,30 @@ tasks:
           fi
         fi
 
+        if [ "$#" -eq 1 ] && [ "$1" = all ]; then
+          task update-all
+          exit $?
+        fi
+
         inputs=""
         for name in "$@"; do
           case "$name" in
-            packages:update-*) task "$name" ;;
+            packages:update-*) task "$name" || exit $? ;;
             *) inputs="$inputs $name" ;;
           esac
         done
         [ -n "$inputs" ] || exit 0
-        set -- $inputs
+        if ! git diff --quiet HEAD -- flake.lock; then
+          echo "flake.lock has pending changes; the update task commits only its own lock changes" >&2
+          exit 1
+        fi
 
-        nix flake update "$@"
-        git add flake.lock
-        if git diff --cached --quiet -- flake.lock; then
+        set -- $inputs
+        nix flake update "$@" || exit $?
+        if git diff --quiet HEAD -- flake.lock; then
           echo "flake.lock unchanged: $* already current"
         else
-          git commit -S -m "chore(nix): Update $* dep"
+          git commit -S --only -m "chore(nix): Update deps $*" -- flake.lock
         fi
 
   skills:

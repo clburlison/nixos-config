@@ -86,7 +86,7 @@ exist before the `task system` in `docs/ai-hub.md` step 7.
 | --- | --- | --- | --- |
 | `git-agent` (`tfkslxwej22me7d5z7ufjvwplm`) (SSH Key) | `private key`, `public key` | | agent-git, every host |
 | `homelab automation` (`qc65c4gbffahnx5a2xnmr55ec4`) (SSH Key) | `private key`, `public key` | | SSH to server hosts, clb-mini and clb-work |
-| `Proxmox API token (migration)` (`kdavoiiqbqhzxdw2iqwsczxehq`) (API Credential) | `username` (token ID), `credential` | | Proxmox API audit and temporary migration grants (private `homelab-config` repo) |
+| `Proxmox API token (ai-agents)` (`kdavoiiqbqhzxdw2iqwsczxehq`) (API Credential) | `username` (token ID), `credential` | | Proxmox API audit and management within the agent pool (private `homelab-config` repo) |
 | `CLIProxyAPI token ai-hub` (`nqeqx4nfgr7hqagnxggmjwqq54`) (API Credential) | `credential` | yes | ai-hub wrappers and claude-mem worker |
 | `CLIProxyAPI token clb-mini` (`6ruvdg4nbbpaorev25sr24msi4`) | `credential` | yes | clb-mini wrappers and hub |
 | `CLIProxyAPI token clb-work` (`dm3ellb7bi2hiohwllegqknlei`) | `credential` | yes | clb-work wrappers and hub |

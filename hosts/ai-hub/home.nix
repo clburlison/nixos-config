@@ -19,6 +19,11 @@
   clb.cliproxyapi = {
     url = "http://127.0.0.1:8317";
     apiKeyFile = "/run/op-agents/cliproxyapi-api-key";
+    # To the local collector (cpa-clickhouse.nix).
+    otel = {
+      enable = true;
+      endpoint = "http://127.0.0.1:4318";
+    };
   };
 
   # T3 Code server, reachable directly on port 3773 (LAN or tailnet IP, plain

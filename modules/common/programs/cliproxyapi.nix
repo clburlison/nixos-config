@@ -29,6 +29,95 @@ let
     else
       "cat ${lib.escapeShellArg cfg.apiKeyFile} 2>/dev/null";
 
+  # Native OpenTelemetry for claude-hub, codex-hub, and agy-hub
+  # (docs/ai-hub.md step 14). These snippets go inside each wrapper's
+  # has-a-key branch and are empty when off, so the wrappers don't change.
+  otel = cfg.otel;
+  otelResource = "host.name=${config.clb.host.name},hub.host=${config.clb.host.name}";
+
+  # Ambient settings could redirect a signal (per-signal endpoints and
+  # headers) or opt into prompt and tool content (OTEL_LOG_*), so drop them
+  # all before setting ours.
+  otelClear = ''unset "''${!OTEL_@}" "''${!ANT_OTEL_@}" "''${!ANTIGRAVITY_OTEL_@}"'';
+
+  # Claude gives ~/.claude/settings.json precedence over the environment.
+  # Pin content flags and each signal in the CLI settings as well. Managed
+  # policy and an explicit caller --settings still belong to the caller.
+  claudeOtelEnv = {
+    CLAUDE_CODE_ENABLE_TELEMETRY = "1";
+    CLAUDE_CODE_ENHANCED_TELEMETRY_BETA = "1";
+    CLAUDE_CODE_PROPAGATE_TRACEPARENT = "1";
+    OTEL_METRICS_EXPORTER = "otlp";
+    OTEL_LOGS_EXPORTER = "otlp";
+    OTEL_TRACES_EXPORTER = "otlp";
+    OTEL_EXPORTER_OTLP_ENDPOINT = otel.endpoint;
+    OTEL_EXPORTER_OTLP_PROTOCOL = "http/protobuf";
+    OTEL_RESOURCE_ATTRIBUTES = otelResource;
+    OTEL_METRICS_INCLUDE_ENTRYPOINT = "true";
+    OTEL_METRICS_INCLUDE_ACCOUNT_UUID = "false";
+    OTEL_LOG_USER_PROMPTS = "0";
+    OTEL_LOG_ASSISTANT_RESPONSES = "0";
+    OTEL_LOG_TOOL_DETAILS = "0";
+    OTEL_LOG_TOOL_CONTENT = "0";
+    OTEL_LOG_RAW_API_BODIES = "0";
+    ENABLE_BETA_TRACING_DETAILED = "0";
+    OTEL_EXPORTER_OTLP_LOGS_ENDPOINT = "${otel.endpoint}/v1/logs";
+    OTEL_EXPORTER_OTLP_METRICS_ENDPOINT = "${otel.endpoint}/v1/metrics";
+    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "${otel.endpoint}/v1/traces";
+    OTEL_EXPORTER_OTLP_LOGS_PROTOCOL = "http/protobuf";
+    OTEL_EXPORTER_OTLP_METRICS_PROTOCOL = "http/protobuf";
+    OTEL_EXPORTER_OTLP_TRACES_PROTOCOL = "http/protobuf";
+  };
+  claudeOtelSettings = pkgs.writeText "claude-hub-otel.json" (
+    builtins.toJSON { env = claudeOtelEnv; }
+  );
+
+  claudeOtel = lib.optionalString otel.enable ''
+    ${otelClear}
+    unset BETA_TRACING_ENDPOINT
+    ${lib.concatStringsSep "\n" (
+      lib.mapAttrsToList (key: value: "export ${key}=${lib.escapeShellArg value}") claudeOtelEnv
+    )}
+    set -- --settings ${claudeOtelSettings} "$@"
+  '';
+
+  # Codex takes the exporters as config; only the resource is env.
+  codexOtel = lib.optionalString otel.enable ''
+    ${otelClear}
+    export OTEL_RESOURCE_ATTRIBUTES=${lib.escapeShellArg otelResource}
+  '';
+  codexOtelArgs =
+    let
+      exporter = signal: ''{otlp-http={endpoint="${otel.endpoint}/v1/${signal}",protocol="binary"}}'';
+    in
+    lib.concatMap
+      (setting: [
+        "-c"
+        "otel.${setting}"
+      ])
+      [
+        "exporter=${exporter "logs"}"
+        "trace_exporter=${exporter "traces"}"
+        "metrics_exporter=${exporter "metrics"}"
+        "log_user_prompt=false"
+        "log_agent_responses=false"
+        "log_guardian_assessments=false"
+        "log_sse_deltas=false"
+        "tool_result.max_bytes=0"
+      ];
+
+  # agy has its own variable names, and no metrics exporter.
+  agyOtel = lib.optionalString otel.enable ''
+    ${otelClear}
+    export ANTIGRAVITY_OTEL_ENABLED=true
+    export ANTIGRAVITY_OTEL_SERVICE_NAME=antigravity
+    export ANTIGRAVITY_OTEL_LOGS_EXPORTER=otlp
+    export ANTIGRAVITY_OTEL_TRACES_EXPORTER=otlp
+    export ANTIGRAVITY_OTEL_EXPORTER_OTLP_PROTOCOL=http/protobuf
+    export ANTIGRAVITY_OTEL_EXPORTER_OTLP_ENDPOINT=${lib.escapeShellArg otel.endpoint}
+    export ANTIGRAVITY_OTEL_RESOURCE_ATTRIBUTES=${lib.escapeShellArg otelResource}
+  '';
+
   # Claude Code through the hub. The wrapper's shell runs with -e.
   claudeHubEnv = ''
     if key="$(${readKey})" && [ -n "$key" ]; then
@@ -39,7 +128,7 @@ let
       # so every pause over 5 minutes rewrites the whole cache.
       # https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself
       export CLAUDE_CODE_PROMPT_CACHE_TTL=1h
-    fi
+    ${claudeOtel}fi
     unset key
   '';
 
@@ -50,7 +139,8 @@ let
     ''model_provider="cliproxyapi"''
     "-c"
     ''model_providers.cliproxyapi={name="CLIProxyAPI",base_url="${cfg.url}/v1",wire_api="responses",requires_openai_auth=false,supports_websockets=true,env_key="CLIPROXYAPI_API_KEY"}''
-  ];
+  ]
+  ++ lib.optionals otel.enable codexOtelArgs;
 
   # Muse Code reads its endpoint from settings.json only: `--base-url`
   # makes it withhold the key, and `-c` exists only on exec and serve.
@@ -175,13 +265,38 @@ in
         use; its models then appear without listing them.
       '';
     };
+    otel = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = false;
+        description = ''
+          Send native OpenTelemetry from claude-hub, codex-hub, and agy-hub to
+          otel.endpoint, without prompt or tool content. Applies only when the
+          wrapper has the hub key. The stock commands, pi, and Muse Code send
+          nothing.
+        '';
+      };
+      endpoint = lib.mkOption {
+        # Strict: it goes into shell and TOML, and telemetry must not cross
+        # the network in plain HTTP.
+        type = lib.types.nullOr (
+          lib.types.strMatching "(https://[A-Za-z0-9.-]+|http://(127\\.[0-9]+\\.[0-9]+\\.[0-9]+|localhost|\\[::1]))(:[0-9]+)?(/[A-Za-z0-9._~-]+)*"
+        );
+        default = null;
+        example = "http://127.0.0.1:4318";
+        description = ''
+          OTLP over HTTP base URL, without /v1/logs or a trailing slash.
+          Loopback http or https only.
+        '';
+      };
+    };
     agyEnv = lib.mkOption {
       type = lib.types.lines;
       readOnly = true;
       description = ''
         Shell snippet for the agy-hub wrapper in antigravity.nix: when the key
-        is available, exports it and the wire protocol for agy's model
-        gateway. The wrapper sets the gateway URL.
+        is available, exports it, the wire protocol for agy's model gateway,
+        and the otel settings. The wrapper sets the gateway URL.
       '';
     };
     codexEnv = lib.mkOption {
@@ -205,6 +320,10 @@ in
         assertion = !cfg.enable || isDarwin || cfg.apiKeyFile != null;
         message = "clb.cliproxyapi.apiKeyFile must be set on Linux.";
       }
+      {
+        assertion = !otel.enable || otel.endpoint != null;
+        message = "clb.cliproxyapi.otel.endpoint must be set when otel.enable is on.";
+      }
     ];
 
     # agy's enterprise model gateway. OpenAI format: through the hub's
@@ -213,7 +332,7 @@ in
       if cliproxyapi_key="$(${readKey})" && [ -n "$cliproxyapi_key" ]; then
         export AGY_LLM_GATEWAY_API_KEY="$cliproxyapi_key"
         export AGY_LLM_GATEWAY_WIRE_PROTOCOL=openai
-      fi
+      ${agyOtel}fi
       unset cliproxyapi_key
     '';
 
@@ -254,7 +373,7 @@ in
         if [ -s "$catalog" ]; then
           set -- -c "model_catalog_json=\"$catalog\"" "$@"
         fi
-      fi
+      ${codexOtel}fi
     '';
 
     clb.opAgents.secrets = lib.mkIf (cfg.enable && isDarwin) {

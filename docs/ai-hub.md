@@ -604,6 +604,44 @@ sudo claude-mem-server-compose exec postgres \
 the private `ai-analytics` repo (the `ai-analytics` flake input, fetched
 over SSH like `clb-skills`).
 
+### Agent telemetry
+
+An OpenTelemetry Collector (`services.cpa-clickhouse.otel`) writes the
+agents' own telemetry to `otel_*` tables in the same ClickHouse and keeps it
+indefinitely (`ttlDays = 0`). It listens on `127.0.0.1:4318` only, with no
+authentication and no firewall port.
+
+`clb.cliproxyapi.otel` (`modules/common/programs/cliproxyapi.nix`) makes
+`claude-hub`, `codex-hub`, and `agy-hub` export to it, T3 Code sessions
+included. Only ai-hub opts in through its `home.nix`.
+
+```nix
+clb.cliproxyapi.otel = {
+  enable = true;
+  endpoint = "http://127.0.0.1:4318";
+};
+```
+
+- Use a loopback HTTP URL or an HTTPS URL as the base endpoint. Other hosts
+  need an authenticated HTTPS forwarder before they can opt in.
+- Claude Code and Codex send logs, traces and metrics. Antigravity sends
+  logs and traces. Each carries `host.name` and `hub.host`, the client
+  host's name in the host table.
+- The wrappers clear inherited telemetry variables. Claude Code also gets
+  a settings file to pin the destination and disable content logging. Managed
+  policy and explicit CLI settings can override wrapper defaults.
+- Keep the receiver private. Codex can send raw tool arguments. The collector
+  keeps listed metadata attributes and clears log bodies. Proxy request
+  logging stays unchanged.
+- Without the hub key, or with the hub disabled, a wrapper adds no telemetry
+  settings. The stock commands, `pi-hub`, and `muse-hub` never do.
+
+Check it with `systemctl status opentelemetry-collector`. Agents already
+running keep their old settings until restarted. The `ai-analytics` repo has
+sample joins and disk usage queries in `otel/queries.sql`. Check storage
+growth against free space before changing retention. Reducing `ttlDays`
+also expires existing telemetry.
+
 ## 15. Obot MCP gateway
 
 `obot.nix` runs [Obot](https://docs.obot.ai), an MCP gateway. It

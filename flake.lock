@@ -75,11 +75,11 @@
     "clb-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1798314265,
-        "narHash": "sha256-WX28LBU6+Jr5eL+nMy0pA5nDse4yHMVphvnKGrAf6H4=",
+        "lastModified": 1798556266,
+        "narHash": "sha256-u/f5YnOqa/RnlAcsPlSeenU4XENM+ALqKJvqQ8IsPXo=",
         "ref": "refs/heads/main",
-        "rev": "766a82eb58c2521f3f868248f84ed0b0c29de73c",
-        "revCount": 35,
+        "rev": "9d418a7f672d0d6ecb8eba31a9981f5d68064e02",
+        "revCount": 36,
         "type": "git",
         "url": "ssh://git@github.com/clburlison/clb-skills"
       },

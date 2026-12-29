@@ -25,11 +25,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798545228,
-        "narHash": "sha256-sdH4MomwAjVajqlWsKSyt2j/KEMwCv9SR8Q4ehy7qoE=",
+        "lastModified": 1798546151,
+        "narHash": "sha256-kbrLkbF4mNgrYe7fiqonsRYLhu3jcbpHXxiHTWvjI3A=",
         "ref": "refs/heads/main",
-        "rev": "c59322c286e08287f0d5d5c3806ee451f239f6d4",
-        "revCount": 17,
+        "rev": "d1be11b833410c444a5f2a8a3c2a9f59d854b3f7",
+        "revCount": 18,
         "type": "git",
         "url": "ssh://git@github.com/clburlison/ai-analytics"
       },

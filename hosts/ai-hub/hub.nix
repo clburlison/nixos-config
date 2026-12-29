@@ -19,6 +19,7 @@
     ./cliproxyapi.nix
     ./cpa-usage-keeper.nix
     ./cpa-clickhouse.nix
+    ./otlp-ingress.nix
     ./obot.nix
   ];
 

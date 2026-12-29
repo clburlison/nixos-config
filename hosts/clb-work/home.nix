@@ -14,6 +14,7 @@
   home.sessionVariables.CLAUDE_MEM_SERVER_URL = "http://ai-hub.mermaid-agama.ts.net:37877";
 
   clb.cliproxyapi.apiKeyReference = "op://Agents/dm3ellb7bi2hiohwllegqknlei/credential";
+  clb.cliproxyapi.otel = (import ../../lib/ai-hub-otel.nix).client;
 
   # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs
   # it grants.

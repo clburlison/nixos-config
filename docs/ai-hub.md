@@ -613,17 +613,12 @@ authentication and no firewall port.
 
 `clb.cliproxyapi.otel` (`modules/common/programs/cliproxyapi.nix`) makes
 `claude-hub`, `codex-hub`, and `agy-hub` export to it, T3 Code sessions
-included. Only ai-hub opts in through its `home.nix`.
+included. Each host opts in through its `home.nix`.
 
-```nix
-clb.cliproxyapi.otel = {
-  enable = true;
-  endpoint = "http://127.0.0.1:4318";
-};
-```
-
-- Use a loopback HTTP URL or an HTTPS URL as the base endpoint. Other hosts
-  need an authenticated HTTPS forwarder before they can opt in.
+- ai-hub uses `http://127.0.0.1:4318` directly. devbox, clb-mini and clb-work
+  use `(import ../../lib/ai-hub-otel.nix).client` for the HTTPS endpoint.
+  Other hosts keep telemetry off. The module accepts only HTTPS or loopback
+  HTTP URLs.
 - Claude Code and Codex send logs, traces and metrics. Antigravity sends
   logs and traces. Each carries `host.name` and `hub.host`, the client
   host's name in the host table.
@@ -641,6 +636,62 @@ running keep their old settings until restarted. The `ai-analytics` repo has
 sample joins and disk usage queries in `otel/queries.sql`. Check storage
 growth against free space before changing retention. Reducing `ttlDays`
 also expires existing telemetry.
+
+### Remote telemetry ingress
+
+`hosts/ai-hub/otlp-ingress.nix` routes remote exports over the tailnet.
+The collector stays on loopback. No LAN or public firewall port opens.
+
+```text
+*-hub wrapper
+  -> https://ai-hub.mermaid-agama.ts.net:4318   Tailscale Serve (TLS, identity)
+  -> http://127.0.0.1:14318                     Caddy (allowlist)
+  -> http://127.0.0.1:4318                      collector
+```
+
+Codex can include raw tool arguments in the encrypted request. ai-hub
+filters them at the collector before writing OTel data to ClickHouse.
+Only use a trusted endpoint.
+
+Caddy accepts only POST requests to `/v1/logs`, `/v1/metrics` and `/v1/traces`
+with a Serve login and an address in `clients`. It trusts `X-Forwarded-For`
+only from loopback on this listener and reads it from the right. It drops
+client headers except content type and encoding and keeps no access log.
+
+`otlp-tailscale-serve.service` runs Serve in the foreground and retries every
+10 seconds. Stopping the unit closes only the telemetry port. T3 Code (443)
+and the hub (8443) keep their saved configuration.
+
+Tagged devices lack a Serve login and get 403. If a device re-registers
+with new addresses, update `clients` and switch ai-hub. Check the current
+addresses and services on ai-hub.
+
+```sh
+tailscale status --json |
+  jq '.Peer[] | select(.HostName | IN("devbox", "clb-mini", "clb-work")) | {HostName, TailscaleIPs}'
+systemctl is-active otlp-tailscale-serve caddy opentelemetry-collector
+tailscale serve status    # lists 443, 4318 and 8443
+ss -ltn | grep 4318       # loopback and tailnet only
+```
+
+An empty export from each client should return 200 and store nothing.
+Unlisted clients that can reach Serve should get 403.
+
+```sh
+curl --noproxy '*' -sS -o /dev/null -w '%{http_code}\n' \
+  -H 'Content-Type: application/json' -d '{}' \
+  https://ai-hub.mermaid-agama.ts.net:4318/v1/logs
+```
+
+After running the wrappers, verify arrivals on ai-hub.
+
+```sh
+cpa-ch -q "SELECT ResourceAttributes['hub.host'] AS host,
+  ServiceName, max(Timestamp) FROM otel_logs GROUP BY ALL"
+```
+
+To remove remote exports, drop the three client assignments and the
+`otlp-ingress.nix` import in `hub.nix`, then switch the affected hosts.
 
 ## 15. Obot MCP gateway
 

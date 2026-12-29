@@ -11,6 +11,7 @@
   # Secrets written to /run/op-agents by the system's op-agents service.
   clb.claudeMem.apiKeyFile = "/run/op-agents/claude-mem-api-key";
   clb.cliproxyapi.apiKeyFile = "/run/op-agents/cliproxyapi-api-key";
+  clb.cliproxyapi.otel = (import ../../lib/ai-hub-otel.nix).client;
 
   # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs
   # it connects to.

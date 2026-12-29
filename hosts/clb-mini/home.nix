@@ -6,6 +6,7 @@
   imports = [ ../../modules/common/programs/agent-homelab.nix ];
 
   clb.cliproxyapi.apiKeyReference = "op://Agents/6ruvdg4nbbpaorev25sr24msi4/credential";
+  clb.cliproxyapi.otel = (import ../../lib/ai-hub-otel.nix).client;
 
   # Obot gateway (docs/ai-hub.md step 15): this host's key, and the vMCPs
   # it grants.

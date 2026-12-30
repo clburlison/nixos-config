@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   inputs,
   ...
@@ -47,6 +48,18 @@ in
   _class = "homeManager";
 
   imports = [ inputs.agent-skills.homeManagerModules.default ];
+
+  # Nix cannot fetch HQ's SHA-256 Git repository as a flake input.
+  home.file =
+    lib.genAttrs
+      [
+        ".agents/skills/ls-timesheet"
+        ".claude/skills/ls-timesheet"
+        ".codex/skills/ls-timesheet"
+      ]
+      (_: {
+        source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/dev/me/hq/.agents/skills/ls-timesheet";
+      });
 
   programs.agent-skills = {
     enable = true;

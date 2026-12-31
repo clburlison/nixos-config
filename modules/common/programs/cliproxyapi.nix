@@ -133,12 +133,13 @@ let
   '';
 
   # Codex provider for the hub, as in the gist; the key comes from
-  # CLIPROXYAPI_API_KEY instead of the config file.
+  # CLIPROXYAPI_API_KEY instead of the config file. Codex drops Daybreak
+  # selections for custom providers unless cyber_access_programs is set.
   codexArgs = [
     "-c"
     ''model_provider="cliproxyapi"''
     "-c"
-    ''model_providers.cliproxyapi={name="CLIProxyAPI",base_url="${cfg.url}/v1",wire_api="responses",requires_openai_auth=false,supports_websockets=true,env_key="CLIPROXYAPI_API_KEY"}''
+    ''model_providers.cliproxyapi={name="CLIProxyAPI",base_url="${cfg.url}/v1",wire_api="responses",requires_openai_auth=false,supports_websockets=true,env_key="CLIPROXYAPI_API_KEY",capabilities={cyber_access_programs=true}}''
   ]
   ++ lib.optionals otel.enable codexOtelArgs;
 
@@ -349,6 +350,13 @@ in
         # codexProviders; Codex can't use e.g. Claude. The catalog is
         # requested as the wrapped codex's own version, and cached per
         # version. A failed refresh keeps the last copy.
+        #
+        # The hub's catalog is static, not the account's: it marks models
+        # that support Daybreak Blue as enrollment_required and offers only
+        # Standard. Offer Blue on those, for T3 Code's Cyber Access picker;
+        # OpenAI still decides whether the hub's account may use it. Drop
+        # this once the hub serves the account's own access programs:
+        # https://github.com/router-for-me/CLIProxyAPI/pull/9383
         catalog="$HOME/.cache/cliproxyapi/codex-models-${pkgs.codex.version}.json"
         if [ -z "$(${pkgs.findutils}/bin/find "$catalog" -mmin -60 2>/dev/null)" ]; then
           mkdir -p "''${catalog%/*}"
@@ -363,7 +371,12 @@ in
               --slurpfile owned "$catalog_tmp.owners" \
               --argjson providers ${lib.escapeShellArg (builtins.toJSON cfg.codexProviders)} \
               '($owned[0].data | map(select(.owned_by | IN($providers[])) | .id)) as $ids
-                | .models |= map(select(.slug | IN($ids[])))
+                | .models |= map(select(.slug | IN($ids[]))
+                    | if .available_access_programs.daybreak_availability == "enrollment_required"
+                      then .available_access_programs = {
+                        cyber: ["standard", "daybreak_blue"],
+                        daybreak_availability: "available"
+                      } else . end)
                 | select(.models | length > 0)' \
               "$catalog_tmp" >"$catalog_tmp.json" 2>/dev/null; then
             mv "$catalog_tmp.json" "$catalog"

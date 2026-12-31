@@ -1,0 +1,366 @@
+diff --git a/internal/runtime/executor/codex_websockets_duplex.go b/internal/runtime/executor/codex_websockets_duplex.go
+index d71ef42..47d31e0 100644
+--- a/internal/runtime/executor/codex_websockets_duplex.go
++++ b/internal/runtime/executor/codex_websockets_duplex.go
+@@ -388,7 +388,10 @@ func (e *CodexWebsocketsExecutor) streamCodexDuplex(
+ 				return rejectPreviousResponseNotFound(eventID)
+ 			}
+ 			model := strings.TrimSpace(ojson.GetBytesNoCopy(payload, "model").String())
+-			if model != "" && model != req.Model && model != boundModel {
++			// This socket belongs to one account: replay a Daybreak turn it is not
++			// approved for, so that selection finds one that is.
++			wrongDaybreakAccount := cliproxyauth.RequestsDaybreak(payload) && !cliproxyauth.DaybreakAllowed(auth)
++			if wrongDaybreakAccount || (model != "" && model != req.Model && model != boundModel) {
+ 				fail(cliproxyexecutor.NewUpstreamWebsocketReplayRequiredError())
+ 				return false
+ 			}
+diff --git a/internal/runtime/executor/codex_websockets_duplex_daybreak_test.go b/internal/runtime/executor/codex_websockets_duplex_daybreak_test.go
+new file mode 100644
+index 0000000..375c055
+--- /dev/null
++++ b/internal/runtime/executor/codex_websockets_duplex_daybreak_test.go
+@@ -0,0 +1,95 @@
++package executor
++
++import (
++	"context"
++	"net/http"
++	"net/http/httptest"
++	"testing"
++	"time"
++
++	"github.com/MoeForge/moego/ojson"
++	"github.com/gorilla/websocket"
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/config"
++	cliproxyauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
++	core "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
++	sdktranslator "github.com/router-for-me/CLIProxyAPI/v8/sdk/translator"
++)
++
++// A Daybreak turn on an unapproved account's socket must be replayed elsewhere.
++func TestCodexDuplexDaybreakTurnLeavesUnapprovedAccount(t *testing.T) {
++	for _, test := range []struct {
++		name, email string
++		replayed    bool
++	}{{"unapproved", "plain@example.com", true}, {"approved", "blue@example.com", false}} {
++		t.Run(test.name, func(t *testing.T) {
++			t.Setenv(cliproxyauth.DaybreakAccountsEnv, "blue@example.com")
++			frames := make(chan []byte, 2)
++			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
++				c, err := (&websocket.Upgrader{}).Upgrade(w, r, nil)
++				if err != nil {
++					return
++				}
++				defer func() { _ = c.Close() }()
++				for {
++					_, frame, errRead := c.ReadMessage()
++					if errRead != nil {
++						return
++					}
++					frames <- frame
++					for _, payload := range []string{`{"type":"response.created","response":{"id":"r1"}}`, `{"type":"response.completed","response":{"id":"r1","output":[]}}`} {
++						if c.WriteMessage(websocket.TextMessage, []byte(payload)) != nil {
++							return
++						}
++					}
++				}
++			}))
++			defer upstream.Close()
++			cfg := &config.Config{CodexKey: []config.CodexKey{{APIKey: "test-key", BaseURL: upstream.URL, Models: []config.CodexModel{{Name: "m"}}}}}
++			cfg.Codex.ResponseSteering = true
++			cfg.CodexResponseSteering = true
++			exec := NewCodexWebsocketsExecutor(cfg)
++			session := "daybreak-" + test.name
++			defer exec.CloseExecutionSession(session)
++			ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
++			defer cancel()
++			input := make(chan core.WebsocketInput, 1)
++			ctx = core.WithWebsocketInput(core.WithDownstreamWebsocket(ctx), input)
++			auth := &cliproxyauth.Auth{ID: session, Provider: "codex", Attributes: map[string]string{"api_key": "test-key", "base_url": upstream.URL, "websockets": "true"}, Metadata: map[string]any{"email": test.email}}
++			stream, err := exec.ExecuteStream(ctx, auth, core.Request{Model: "m", Payload: []byte(`{"model":"m","input":[]}`)}, core.Options{SourceFormat: sdktranslator.FromString("codex"), Metadata: map[string]any{core.ExecutionSessionMetadataKey: session}})
++			if err != nil {
++				t.Fatal(err)
++			}
++			completed := 0
++			var streamErr error
++			for chunk := range stream.Chunks {
++				if chunk.Err != nil {
++					streamErr = chunk.Err
++					break
++				}
++				if ojson.GetBytes(chunk.Payload, "type").String() != "response.completed" {
++					continue
++				}
++				if completed++; completed == 2 {
++					break
++				}
++				input <- core.WebsocketInput{Payload: []byte(`{"type":"response.create","model":"m","access_programs":{"cyber":"daybreak_blue"},"input":[]}`)}
++			}
++			if test.replayed {
++				if streamErr == nil || streamErr.Error() != core.NewUpstreamWebsocketReplayRequiredError().Error() {
++					t.Fatalf("error = %v, want a replay", streamErr)
++				}
++				if len(frames) != 1 {
++					t.Fatalf("upstream got %d requests, want 1", len(frames))
++				}
++				return
++			}
++			if completed != 2 {
++				t.Fatalf("completed %d turns, error %v", completed, streamErr)
++			}
++			<-frames
++			if got := ojson.GetBytes(<-frames, "access_programs.cyber").String(); got != "daybreak_blue" {
++				t.Fatalf("forwarded program = %q", got)
++			}
++		})
++	}
++}
+diff --git a/sdk/api/handlers/openai/openai_responses_websocket.go b/sdk/api/handlers/openai/openai_responses_websocket.go
+index 42f5e34..7fc461a 100644
+--- a/sdk/api/handlers/openai/openai_responses_websocket.go
++++ b/sdk/api/handlers/openai/openai_responses_websocket.go
+@@ -949,7 +949,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
+ 				providerKey = strings.ToLower(strings.TrimSpace(pinnedAuth.Provider))
+ 			}
+ 			state, hasState := pinnedAuthByProvider[providerKey]
+-			if !ok || !hasState || state.authID != pinnedAuthID || !h.responsesWebsocketPinnedAuthMatchesModel(pinnedAuth, requestModelName, state.modelKey, homeRuntime) {
++			if !ok || !hasState || state.authID != pinnedAuthID || (coreauth.RequestsDaybreak(payload) && !coreauth.DaybreakAllowed(pinnedAuth)) || !h.responsesWebsocketPinnedAuthMatchesModel(pinnedAuth, requestModelName, state.modelKey, homeRuntime) {
+ 				pinnedAuthID = ""
+ 			}
+ 		}
+@@ -959,7 +959,7 @@ func (h *OpenAIResponsesAPIHandler) ResponsesWebsocket(c *gin.Context) {
+ 				for providerKey := range providerSet {
+ 					state, ok := pinnedAuthByProvider[providerKey]
+ 					candidateAuth, homeRuntime, okAuth := sessionAuthByIDWithSource(state.authID)
+-					if ok && okAuth && h.responsesWebsocketPinnedAuthMatchesModel(candidateAuth, requestModelName, state.modelKey, homeRuntime) {
++					if ok && okAuth && (!coreauth.RequestsDaybreak(payload) || coreauth.DaybreakAllowed(candidateAuth)) && h.responsesWebsocketPinnedAuthMatchesModel(candidateAuth, requestModelName, state.modelKey, homeRuntime) {
+ 						pinnedAuthID = state.authID
+ 					} else {
+ 						delete(pinnedAuthByProvider, providerKey)
+diff --git a/sdk/api/handlers/openai/openai_responses_websocket_daybreak_test.go b/sdk/api/handlers/openai/openai_responses_websocket_daybreak_test.go
+new file mode 100644
+index 0000000..f694736
+--- /dev/null
++++ b/sdk/api/handlers/openai/openai_responses_websocket_daybreak_test.go
+@@ -0,0 +1,60 @@
++package openai
++
++import (
++	"context"
++	"fmt"
++	"net/http/httptest"
++	"slices"
++	"strings"
++	"testing"
++
++	"github.com/MoeForge/moego/ojson"
++	"github.com/gin-gonic/gin"
++	"github.com/gorilla/websocket"
++	"github.com/router-for-me/CLIProxyAPI/v8/internal/registry"
++	"github.com/router-for-me/CLIProxyAPI/v8/sdk/api/handlers"
++	coreauth "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/auth"
++	sdkconfig "github.com/router-for-me/CLIProxyAPI/v8/sdk/config"
++)
++
++func TestResponsesWebsocketDaybreakLeavesUnapprovedPinnedAuth(t *testing.T) {
++	t.Setenv(coreauth.DaybreakAccountsEnv, "blue@example.com")
++	gin.SetMode(gin.TestMode)
++	const model = "gpt-daybreak-pinned"
++	executor := &websocketDirectCaptureExecutor{provider: "codex"}
++	manager := coreauth.NewManager(nil, &orderedWebsocketSelector{order: []string{"daybreak-plain", "daybreak-blue"}}, nil)
++	manager.RegisterExecutor(executor)
++	for id, email := range map[string]string{"daybreak-plain": "plain@example.com", "daybreak-blue": "blue@example.com"} {
++		auth := &coreauth.Auth{ID: id, Provider: "codex", Status: coreauth.StatusActive, Attributes: map[string]string{"websockets": "true"}, Metadata: map[string]any{"email": email}}
++		if _, err := manager.Register(context.Background(), auth); err != nil {
++			t.Fatal(err)
++		}
++		registry.GetGlobalRegistry().RegisterClient(id, "codex", []*registry.ModelInfo{{ID: model}})
++		t.Cleanup(func() { registry.GetGlobalRegistry().UnregisterClient(id) })
++	}
++	router := gin.New()
++	router.GET("/v1/responses/ws", NewOpenAIResponsesAPIHandler(handlers.NewBaseAPIHandlers(&sdkconfig.SDKConfig{}, manager)).ResponsesWebsocket)
++	server := httptest.NewServer(router)
++	defer server.Close()
++	conn, _, err := websocket.DefaultDialer.Dial("ws"+strings.TrimPrefix(server.URL, "http")+"/v1/responses/ws", nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer func() { _ = conn.Close() }()
++	for _, program := range []string{"standard", "daybreak_blue"} {
++		request := fmt.Sprintf(`{"type":"response.create","model":%q,"access_programs":{"cyber":%q},"input":[{"type":"message","id":"m-%s"}]}`, model, program, program)
++		if err = conn.WriteMessage(websocket.TextMessage, []byte(request)); err != nil {
++			t.Fatal(err)
++		}
++		_, payload, errRead := conn.ReadMessage()
++		if errRead != nil {
++			t.Fatal(errRead)
++		}
++		if got := ojson.GetBytesNoCopy(payload, "type").String(); got != wsEventTypeCompleted {
++			t.Fatalf("%s response = %s", program, payload)
++		}
++	}
++	if got := executor.AuthIDs(); !slices.Equal(got, []string{"daybreak-plain", "daybreak-blue"}) {
++		t.Fatalf("auth IDs = %v", got)
++	}
++}
+diff --git a/sdk/cliproxy/auth/conductor_selection.go b/sdk/cliproxy/auth/conductor_selection.go
+index 48f76ec..8ec3624 100644
+--- a/sdk/cliproxy/auth/conductor_selection.go
++++ b/sdk/cliproxy/auth/conductor_selection.go
+@@ -148,6 +148,7 @@ type authSelectionEligibility struct {
+ 	disallowFreeAuth          bool
+ 	requireImageGeneration    bool
+ 	globalImageGenDisabledAll bool
++	daybreak                  bool
+ }
+ 
+ func withRequiredAuthKind(ctx context.Context, requiredKind string) context.Context {
+@@ -206,6 +207,7 @@ func authSelectionEligibilityForRequest(ctx context.Context, opts cliproxyexecut
+ 		disallowFreeAuth:          disallowFreeAuthFromMetadata(opts.Metadata),
+ 		requireImageGeneration:    requireImageGenerationFromMetadata(opts.Metadata),
+ 		globalImageGenDisabledAll: globalDisableImageGenerationAllFromMetadata(opts.Metadata),
++		daybreak:                  RequestsDaybreak(opts.OriginalRequest),
+ 	}
+ 	if ctx != nil {
+ 		eligibility.requiredKind, _ = ctx.Value(requiredAuthKindContextKey{}).(string)
+@@ -237,6 +239,9 @@ func (e authSelectionEligibility) allows(auth *Auth, model string) bool {
+ 	if e.disallowFreeAuth && isFreeCodexAuth(auth) {
+ 		return false
+ 	}
++	if e.daybreak && !DaybreakAllowed(auth) {
++		return false
++	}
+ 	if e.disallowsForImageGeneration(auth) {
+ 		return false
+ 	}
+diff --git a/sdk/cliproxy/auth/daybreak_accounts.go b/sdk/cliproxy/auth/daybreak_accounts.go
+new file mode 100644
+index 0000000..fe8a530
+--- /dev/null
++++ b/sdk/cliproxy/auth/daybreak_accounts.go
+@@ -0,0 +1,43 @@
++package auth
++
++import (
++	"os"
++	"strings"
++
++	"github.com/MoeForge/moego/ojson"
++)
++
++// DaybreakAccountsEnv lists the Codex accounts approved for OpenAI's Daybreak
++// access programs, separated by commas: an email, or the start of a credential
++// ID up to a dash ("codex-1a2b3c4d"). Requests that select a Daybreak program
++// only use these accounts. Unset, any account may be used.
++const DaybreakAccountsEnv = "CLIPROXYAPI_DAYBREAK_ACCOUNTS"
++
++// RequestsDaybreak reports whether a Responses payload selects a Daybreak program.
++func RequestsDaybreak(payload []byte) bool {
++	if len(payload) == 0 {
++		return false
++	}
++	return strings.HasPrefix(ojson.GetBytesNoCopy(payload, "access_programs.cyber").String(), "daybreak_")
++}
++
++// DaybreakAllowed reports whether auth may serve a request for a Daybreak
++// program. Only Codex accounts are restricted.
++func DaybreakAllowed(auth *Auth) bool {
++	if auth == nil {
++		return false
++	}
++	accounts := strings.TrimSpace(os.Getenv(DaybreakAccountsEnv))
++	if accounts == "" || !strings.EqualFold(strings.TrimSpace(auth.Provider), "codex") {
++		return true
++	}
++	email, _ := auth.Metadata["email"].(string)
++	email = strings.TrimSpace(email)
++	for _, account := range strings.Split(accounts, ",") {
++		account = strings.TrimSpace(account)
++		if account != "" && (strings.EqualFold(account, email) || strings.HasPrefix(auth.ID, account+"-")) {
++			return true
++		}
++	}
++	return false
++}
+diff --git a/sdk/cliproxy/auth/daybreak_accounts_test.go b/sdk/cliproxy/auth/daybreak_accounts_test.go
+new file mode 100644
+index 0000000..b3d6256
+--- /dev/null
++++ b/sdk/cliproxy/auth/daybreak_accounts_test.go
+@@ -0,0 +1,76 @@
++package auth
++
++import (
++	"context"
++	"testing"
++
++	cliproxyexecutor "github.com/router-for-me/CLIProxyAPI/v8/sdk/cliproxy/executor"
++)
++
++func TestDaybreakRequestsUseApprovedAccounts(t *testing.T) {
++	const blue = `{"access_programs":{"cyber":"daybreak_blue"}}`
++	for _, test := range []struct {
++		name, accounts, payload, want string
++	}{
++		{"blue", "x@example.com, Blue@example.com", blue, "z-blue"},
++		{"credential ID", "z", blue, "z-blue"},
++		{"partial credential ID", "z-bl", blue, ""},
++		{"standard", "blue@example.com", `{"access_programs":{"cyber":"standard"}}`, "a-plain"},
++		{"no program", "blue@example.com", `{"input":"daybreak_blue"}`, "a-plain"},
++		{"unset", "", blue, "a-plain"},
++		{"none approved", "other@example.com", blue, ""},
++	} {
++		for _, selector := range []struct {
++			name string
++			make func() Selector
++		}{
++			{"fill-first", func() Selector { return &FillFirstSelector{} }},
++			{"affinity", func() Selector { return NewSessionAffinitySelector(&FillFirstSelector{}) }},
++		} {
++			t.Run(test.name+"/"+selector.name, func(t *testing.T) {
++				t.Setenv(DaybreakAccountsEnv, test.accounts)
++				const model = "gpt-daybreak-routing"
++				registerSchedulerModels(t, "codex", model, "a-plain", "z-blue")
++				manager := NewManager(nil, selector.make(), nil)
++				manager.executors["codex"] = schedulerTestExecutor{}
++				for id, email := range map[string]string{"a-plain": "plain@example.com", "z-blue": "blue@example.com"} {
++					if _, err := manager.Register(context.Background(), &Auth{ID: id, Provider: "codex", Metadata: map[string]any{"email": email}}); err != nil {
++						t.Fatal(err)
++					}
++				}
++				pick := func(payload string) (*Auth, error) {
++					opts := cliproxyexecutor.Options{
++						OriginalRequest: []byte(payload),
++						Metadata:        map[string]any{cliproxyexecutor.ExecutionSessionMetadataKey: "session"},
++					}
++					got, _, _, err := manager.pickNextMixed(context.Background(), []string{"codex"}, model, opts, map[string]struct{}{})
++					return got, err
++				}
++				// Bind the session to the unapproved account first.
++				if got, err := pick(`{}`); err != nil || got.ID != "a-plain" {
++					t.Fatalf("first pick = %v, %v", got, err)
++				}
++				got, err := pick(test.payload)
++				if test.want == "" {
++					if err == nil {
++						t.Fatalf("picked %s, want an error", got.ID)
++					}
++					return
++				}
++				if err != nil || got.ID != test.want {
++					t.Fatalf("pick = %v, %v; want %s", got, err, test.want)
++				}
++			})
++		}
++	}
++}
++
++func TestDaybreakAllowedIgnoresOtherProviders(t *testing.T) {
++	t.Setenv(DaybreakAccountsEnv, "blue@example.com")
++	if !DaybreakAllowed(&Auth{Provider: "claude"}) {
++		t.Fatal("non-Codex account was restricted")
++	}
++	if DaybreakAllowed(&Auth{Provider: "codex"}) {
++		t.Fatal("Codex account without an email was allowed")
++	}
++}

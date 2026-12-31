@@ -12,6 +12,12 @@
 # window resets first, so its quota is not lost at the reset. Rebase it on
 # each bump; drop it if upstream adds equivalent routing.
 # https://github.com/router-for-me/CLIProxyAPI/pull/7206
+#
+# The daybreak-accounts patch adds CLIPROXYAPI_DAYBREAK_ACCOUNTS: requests
+# for a Daybreak access program use only the Codex accounts it lists,
+# since OpenAI refuses the others with a 403. It applies on top of
+# soonest-reset. Drop it once upstream routes by access program.
+# https://github.com/router-for-me/CLIProxyAPI/pull/9383
 {
   cliproxyapi,
   fetchFromGitHub,
@@ -33,6 +39,7 @@ cliproxyapi.overrideAttrs (
     patches = (prevAttrs.patches or [ ]) ++ [
       ../patches/cliproxyapi-muse-catalog-meta-only.patch
       ../patches/cliproxyapi-soonest-reset-routing.patch
+      ../patches/cliproxyapi-daybreak-accounts.patch
     ];
   }
 )

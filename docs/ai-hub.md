@@ -368,6 +368,18 @@ Code's (disabled unless `clb.museCode.enable`), into
 `~/.t3/userdata/settings.json`, with each wrapper's absolute path
 (`modules/common/programs/t3.nix`, `clb.t3.providerInstances`).
 
+**Daybreak Blue**: `codex-hub` offers it on the models whose hub catalog
+entry says `enrollment_required` (e.g. GPT-6 Sol and Luna), so T3 Code's
+**Cyber Access** picker lists Standard and Daybreak Blue there. Standard
+stays the default. The picker doesn't grant access: OpenAI must approve a
+Codex account on the hub (<https://chatgpt.com/cyber>), which then needs a
+fresh browser login with its hardware key
+(`sudo cliproxyapi-login -codex-login`). List approved accounts in `CLIPROXYAPI_DAYBREAK_ACCOUNTS`
+(`hosts/ai-hub/cliproxyapi.nix`): Blue requests use only those, and other
+requests use every account. A 403 "not authorized for this workspace" means
+a listed account isn't approved. `codex-hub exec -c daybreak=true` doesn't
+work: `exec` wants an OpenAI login.
+
 Muse Code (`muse-hub`) is off by default; `clb.museCode.enable = true;` in a
 host override turns it on. It reads its endpoint only from settings.json: `--base-url`
 makes it withhold its key, and `-c` works only on `exec` and `serve`. So

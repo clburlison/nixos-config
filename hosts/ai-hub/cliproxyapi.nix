@@ -145,6 +145,11 @@ in
     };
   };
 
+  # The Codex accounts approved for Daybreak Blue, by the start of their file
+  # name in /var/lib/cliproxyapi: only these serve Blue requests (patch in
+  # packages/cliproxyapi.nix). Add an account here once OpenAI approves it.
+  systemd.services.cliproxyapi.environment.CLIPROXYAPI_DAYBREAK_ACCOUNTS = "codex-824e95c3";
+
   # The hub over HTTPS on the tailnet, at
   # https://ai-hub.mermaid-agama.ts.net:8443, for agy on Macs: it rejects a
   # remote plain-http gateway. Tailscale Serve terminates TLS with the

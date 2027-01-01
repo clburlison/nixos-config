@@ -137,6 +137,11 @@
   # Direct access to t3-serve (home.nix) from the LAN and the tailnet.
   networking.firewall.allowedTCPPorts = [ 3773 ];
 
+  # Port 4400 from the homelab proxy (`edge`) only.
+  networking.firewall.extraCommands = ''
+    iptables -w -A nixos-fw -p tcp -s 192.168.10.8 --dport 4400 -j nixos-fw-accept
+  '';
+
   users.users.${config.clb.host.user} = {
     extraGroups = [ "docker" ];
     linger = true;
